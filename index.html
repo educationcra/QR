@@ -514,7 +514,7 @@
                       <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2 text-xs dark:border-slate-800 dark:bg-slate-950/60">
                         <span class="text-slate-500 dark:text-slate-400">โลโก้ที่ใช้อยู่ปัจจุบัน:</span>
                         <span id="activeLogoStatusBadge" class="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-                          ค่าเริ่มต้น: CRA Brand
+                          ค่าเริ่มต้น: CRA
                         </span>
                       </div>
 
@@ -523,7 +523,7 @@
                           <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">โลโก้ค่าเริ่มต้น (คลิกเพื่อเลือก)</label>
                           <button id="removeLogoBtn" type="button" class="text-xs font-medium text-rose-600 hover:text-rose-700 dark:text-rose-400">ไม่ใส่โลโก้</button>
                         </div>
-                        <div id="presetLogosGrid" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2"></div>
+                        <div id="presetLogosGrid" class="grid grid-cols-1 gap-2.5 sm:grid-cols-3"></div>
                       </div>
 
                       <!-- Drag & Drop Temporary Upload Zone -->
@@ -635,7 +635,7 @@
                     <!-- ชั้นซ้อนแสดงโลโก้ต้นฉบับจริง กรณีเซิร์ฟเวอร์รูปและ Proxy จำกัด CORS -->
                     <div id="qrLogoOverlay" class="pointer-events-none absolute inset-0 hidden items-center justify-center">
                       <div id="qrLogoOverlayBox" class="flex items-center justify-center rounded-lg">
-                        <img id="qrLogoOverlayImg" alt="QR Center Logo" class="block h-full w-full object-contain" />
+                        <img id="qrLogoOverlayImg" alt="QR Center Logo" referrerpolicy="no-referrer" class="block h-full w-full object-contain" />
                       </div>
                     </div>
                   </div>
@@ -851,7 +851,7 @@
 
     <!-- Footer -->
     <footer class="relative z-10 mx-auto max-w-7xl px-4 pb-10 pt-2 text-center text-[11px] text-slate-400 sm:px-6 lg:px-8 dark:text-slate-500">
-      LinkQR Studio v3.2.1 (Multi-User) • ไม่มีโฆษณาคั่น • โลโก้อัปโหลดทำงานชั่วคราวในหน่วยความจำเครื่องคุณเท่านั้น (RAM)
+      LinkQR Studio v3.3.2 (Multi-User) • ไม่มีโฆษณาคั่น • โลโก้อัปโหลดทำงานชั่วคราวในหน่วยความจำเครื่องคุณเท่านั้น (RAM)
     </footer>
   </div>
 
@@ -994,19 +994,30 @@
     const PRESET_LOGOS = [
       {
         id: 'cra',
-        label: 'CRA Brand',
+        label: 'CRA',
         sub: 'ค่าเริ่มต้นหลัก',
-        url: './logo-cra.png',
-        fileName: 'logo-cra.png',
+        driveId: '1IrVQYMFUX3nlPV4rqCOy_lHrLYrAAWb8',
+        url: 'https://lh3.googleusercontent.com/d/1IrVQYMFUX3nlPV4rqCOy_lHrLYrAAWb8=s1000',
+        altUrl: 'https://drive.google.com/thumbnail?id=1IrVQYMFUX3nlPV4rqCOy_lHrLYrAAWb8&sz=w1000',
         fallback: createSvgLogoDataUrl('#1e3a8a', '<text x="64" y="76" font-family="Arial,sans-serif" font-size="38" font-weight="800" fill="#fff" text-anchor="middle">CRA</text>'),
       },
       {
         id: 'education-cra',
-        label: 'EducationCRA Brand',
+        label: 'EducationCRA',
         sub: 'ฝ่ายการศึกษา',
-        url: './logo-edu.png',
-        fileName: 'logo-edu.png',
+        driveId: '1VbYNpChJLf4EFHwrwOQmK4HUQMKzhYJ7',
+        url: 'https://lh3.googleusercontent.com/d/1VbYNpChJLf4EFHwrwOQmK4HUQMKzhYJ7=s1000',
+        altUrl: 'https://drive.google.com/thumbnail?id=1VbYNpChJLf4EFHwrwOQmK4HUQMKzhYJ7&sz=w1000',
         fallback: createSvgLogoDataUrl('#0f172a', '<path d="M64 30 22 50l42 20 32-15.2V78h8V50L64 30z" fill="#fff"/><path d="M36 62v18c0 8.5 12.5 16 28 16s28-7.5 28-16V62L64 75 36 62z" fill="#818cf8"/>'),
+      },
+      {
+        id: 'cra-roadshow',
+        label: 'CRA Roadshow',
+        sub: 'กิจกรรม Roadshow',
+        driveId: '1vjFvV5nNm-BibZLzqm0WxaQiEUzik_fV',
+        url: 'https://lh3.googleusercontent.com/d/1vjFvV5nNm-BibZLzqm0WxaQiEUzik_fV=s1000',
+        altUrl: 'https://drive.google.com/thumbnail?id=1vjFvV5nNm-BibZLzqm0WxaQiEUzik_fV&sz=w1000',
+        fallback: createSvgLogoDataUrl('#ea580c', '<text x="64" y="75" font-family="Arial,sans-serif" font-size="30" font-weight="800" fill="#fff" text-anchor="middle">RS</text>'),
       },
     ];
 
@@ -1406,6 +1417,43 @@
       }
     }
 
+    /**
+     * ดึง Google Drive File ID จากลิงก์แชร์ /file/d/... หรือ ?id=... หรือ lh3.googleusercontent.com/d/...
+     */
+    function extractGoogleDriveFileId(rawUrl) {
+      const clean = String(rawUrl || '').trim();
+      const fileMatch = clean.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]{10,})/i);
+      if (fileMatch) return fileMatch[1];
+      const lh3Match = clean.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]{10,})/i);
+      if (lh3Match) return lh3Match[1];
+      const idMatch = clean.match(/drive\.google\.com\/(?:uc|thumbnail|open)\?[^#]*\bid=([a-zA-Z0-9_-]{10,})/i);
+      if (idMatch) return idMatch[1];
+      return '';
+    }
+
+    /**
+     * ดึงไฟล์โลโก้ค่าเริ่มต้นจาก Google Apps Script (Whitelisted เฉพาะ 3 ID ใน Code.gs)
+     * คืนค่าเป็น Base64 Data URL เพื่อแก้ปัญหา CORS ถาวรตอนส่งออก PNG/SVG
+     */
+    async function fetchPresetLogoFromGas(logoId) {
+      try {
+        const res = await fetch(APP_CONFIG.gasUrl, {
+          method: 'POST',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'preset_logo', logoId }),
+          redirect: 'follow',
+        });
+        const data = await parseGasResponse(res);
+        if (data && data.success && /^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,/i.test(data.dataUrl || '')) {
+          return { ok: true, dataUrl: data.dataUrl };
+        }
+      } catch (err) {
+        // ปล่อยให้ไปลองวิธีสำรองถัดไป
+      }
+      return { ok: false, dataUrl: '' };
+    }
+
     // โหลดภาพแล้วแปลงเป็น PNG Data URL (คงความโปร่งใส, จำกัดสูงสุด 1024px)
     // เพื่อกัน Canvas Taint และให้ทั้งไฟล์ PNG/SVG ฝังโลโก้ติดครบแบบ 100%
     function testCorsImage(url, timeoutMs = 4500) {
@@ -1420,7 +1468,8 @@
 
         const timer = setTimeout(() => finish({ ok: false }), timeoutMs);
         const img = new Image();
-        if (!isSameOriginUrl(url)) {
+        img.referrerPolicy = 'no-referrer';
+        if (!isSameOriginUrl(url) && !/^(data:|blob:)/i.test(url)) {
           img.crossOrigin = 'anonymous';
         }
         img.onload = () => {
@@ -1464,6 +1513,7 @@
 
         const timer = setTimeout(() => finish({ ok: false }), timeoutMs);
         const img = new Image();
+        img.referrerPolicy = 'no-referrer';
         img.onload = () => finish({ ok: true, w: img.naturalWidth || 1, h: img.naturalHeight || 1 });
         img.onerror = () => finish({ ok: false });
         try {
@@ -1474,7 +1524,7 @@
       });
     }
 
-    async function probeLogoForCanvas(url, fallbackUrl) {
+    async function probeLogoForCanvas(url, fallbackUrl, presetMeta = null) {
       if (!url) {
         return { mode: 'none', src: '', overlayUrl: '', dims: { w: 1, h: 1 }, usedProxy: false, usedFallback: false, exportBlocked: false, missingLocalFile: false };
       }
@@ -1485,71 +1535,89 @@
         return logoProbeCache.get(url);
       }
 
-      const direct = await testCorsImage(url, 4000);
-      if (direct.ok) {
-        const res = {
-          mode: 'canvas',
-          src: direct.dataUrl || url,
-          overlayUrl: '',
-          dims: { w: direct.w, h: direct.h },
-          usedProxy: false,
-          usedFallback: false,
-          exportBlocked: false,
-          missingLocalFile: false,
-        };
-        logoProbeCache.set(url, res);
-        return res;
+      // ชั้นที่ 1: ลองโหลดตรงแบบ CORS (เร็วสุด)
+      const directCandidates = [url];
+      if (presetMeta && presetMeta.altUrl && presetMeta.altUrl !== url) {
+        directCandidates.push(presetMeta.altUrl);
+      }
+      for (const candidate of directCandidates) {
+        const direct = await testCorsImage(candidate, 4500);
+        if (direct.ok) {
+          const res = {
+            mode: 'canvas',
+            src: direct.dataUrl || candidate,
+            overlayUrl: '',
+            dims: { w: direct.w, h: direct.h },
+            usedProxy: false,
+            usedFallback: false,
+            exportBlocked: false,
+            missingLocalFile: false,
+          };
+          logoProbeCache.set(url, res);
+          return res;
+        }
       }
 
-      // ถ้าเป็นไฟล์โลโก้ภายใน repo (เช่น ./logo-cra.png) ไม่ส่งไป Proxy ภายนอก
-      // ใช้ SVG สำรองชั่วคราว (ยังฝังลง PNG/SVG ได้) และไม่ cache เพื่อให้โหลดจริงทันทีเมื่ออัปโหลดไฟล์แล้ว
-      if (isRelativeLocalUrl(url)) {
-        return {
-          mode: fallbackUrl ? 'canvas' : 'none',
-          src: fallbackUrl || '',
-          overlayUrl: '',
-          dims: { w: 1, h: 1 },
-          usedProxy: false,
-          usedFallback: Boolean(fallbackUrl),
-          exportBlocked: false,
-          missingLocalFile: true,
-        };
+      // ชั้นที่ 2: ถ้าเป็นโลโก้ค่าเริ่มต้นทั้ง 3 ตัว ให้ดึง Base64 ผ่าน Code.gs (Allowlist เท่านั้น ไม่ติด CORS ถาวร)
+      if (presetMeta && presetMeta.id && PRESET_LOGOS.some((p) => p.id === presetMeta.id)) {
+        const gasRes = await fetchPresetLogoFromGas(presetMeta.id);
+        if (gasRes.ok) {
+          const sized = await testCorsImage(gasRes.dataUrl, 4000);
+          const res = {
+            mode: 'canvas',
+            src: (sized.ok && sized.dataUrl) ? sized.dataUrl : gasRes.dataUrl,
+            overlayUrl: '',
+            dims: sized.ok ? { w: sized.w, h: sized.h } : { w: 1, h: 1 },
+            usedProxy: false,
+            usedFallback: false,
+            exportBlocked: false,
+            missingLocalFile: false,
+          };
+          logoProbeCache.set(url, res);
+          return res;
+        }
       }
 
-      const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(url)}&output=png`;
-      const proxied = await testCorsImage(proxyUrl, 6000);
-      if (proxied.ok) {
-        const res = {
-          mode: 'canvas',
-          src: proxied.dataUrl || proxyUrl,
-          overlayUrl: '',
-          dims: { w: proxied.w, h: proxied.h },
-          usedProxy: true,
-          usedFallback: false,
-          exportBlocked: false,
-          missingLocalFile: false,
-        };
-        logoProbeCache.set(url, res);
-        return res;
+      // ชั้นที่ 3: ลองผ่าน Image CORS Proxy (เผื่อยังไม่ Deploy Code.gs ใหม่ หรือเป็นลิงก์ภายนอก)
+      const proxyTargets = presetMeta && presetMeta.altUrl ? [presetMeta.altUrl, url] : [url];
+      for (const target of proxyTargets) {
+        const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(target)}&output=png`;
+        const proxied = await testCorsImage(proxyUrl, 6000);
+        if (proxied.ok) {
+          const res = {
+            mode: 'canvas',
+            src: proxied.dataUrl || proxyUrl,
+            overlayUrl: '',
+            dims: { w: proxied.w, h: proxied.h },
+            usedProxy: true,
+            usedFallback: false,
+            exportBlocked: false,
+            missingLocalFile: false,
+          };
+          logoProbeCache.set(url, res);
+          return res;
+        }
       }
 
-      const plain = await measurePlainImage(url, 4500);
-      if (plain.ok) {
-        const res = {
-          mode: 'overlay',
-          src: '',
-          overlayUrl: url,
-          dims: { w: plain.w, h: plain.h },
-          usedProxy: false,
-          usedFallback: false,
-          exportBlocked: true,
-          missingLocalFile: false,
-        };
-        logoProbeCache.set(url, res);
-        return res;
+      // ชั้นที่ 4: แสดงภาพจริงแบบ Overlay (กันกล่องขาว กรณีทั้ง GAS และ Proxy ดึงไม่ได้)
+      for (const candidate of directCandidates) {
+        const plain = await measurePlainImage(candidate, 4500);
+        if (plain.ok) {
+          return {
+            mode: 'overlay',
+            src: '',
+            overlayUrl: candidate,
+            dims: { w: plain.w, h: plain.h },
+            usedProxy: false,
+            usedFallback: false,
+            exportBlocked: true,
+            missingLocalFile: false,
+          };
+        }
       }
 
-      const res = {
+      // ชั้นที่ 5: Fallback SVG (ไม่ cache เพื่อให้ลองโหลดใหม่ได้เมื่อเปิดแชร์ Drive แล้ว)
+      return {
         mode: fallbackUrl ? 'canvas' : 'none',
         src: fallbackUrl || '',
         overlayUrl: '',
@@ -1559,8 +1627,6 @@
         exportBlocked: false,
         missingLocalFile: false,
       };
-      logoProbeCache.set(url, res);
-      return res;
     }
 
     function updateLogoOverlay() {
@@ -1617,11 +1683,10 @@
       } else if (state.activeLogoId === 'url') {
         badge.className = `${base} bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300`;
         badge.textContent = state.logoExportBlockedByCors ? 'ลิงก์ภายนอก (PNG ติด CORS)' : 'ลิงก์ภายนอก (Image URL)';
-      } else if (state.activeLogoId === 'cra' || state.activeLogoId === 'education-cra') {
+      } else if (PRESET_LOGOS.some((l) => l.id === state.activeLogoId)) {
         const found = PRESET_LOGOS.find((l) => l.id === state.activeLogoId);
         let suffix = '';
-        if (state.logoMissingLocalFile) suffix = ' (ยังไม่พบไฟล์ใน repo)';
-        else if (state.logoUsedFallback) suffix = ' (สำรอง)';
+        if (state.logoUsedFallback) suffix = ' (สำรอง)';
         else if (state.logoExportBlockedByCors) suffix = ' (ตัวอย่าง)';
         badge.className = `${base} bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300`;
         badge.textContent = `ค่าเริ่มต้น: ${found ? found.label : ''}${suffix}`;
@@ -1636,15 +1701,16 @@
       const text = document.getElementById('corsFallbackNoticeText');
       if (!notice || !text) return;
 
-      const showNotice = isSignedIn() && (state.logoUsedFallback || state.logoExportBlockedByCors || state.logoMissingLocalFile);
-      if (state.logoMissingLocalFile) {
-        const found = PRESET_LOGOS.find((l) => l.id === state.activeLogoId);
-        const fileName = found && found.fileName ? found.fileName : 'logo-cra.png';
-        text.textContent = `ยังไม่พบไฟล์ ./${fileName} ในโฟลเดอร์ repo เดียวกับ index.html จึงแสดงโลโก้สำรองแทน (อัปโหลดไฟล์ ${fileName} ไว้ข้าง index.html บน GitHub เพื่อใช้โลโก้จริงและฝังลง PNG/SVG ถาวร)`;
-      } else if (state.logoExportBlockedByCors && state.logoRenderMode === 'overlay') {
-        text.textContent = 'ตัวอย่างแสดงภาพโลโก้ต้นฉบับจริงแล้ว แต่เว็บต้นทางและ Proxy จำกัดสิทธิ์ CORS ทำให้ไฟล์ PNG อาจไม่ติดโลโก้ (แนะนำดาวน์โหลดเป็น SVG หรืออัปโหลดไฟล์โลโก้ชั่วคราวในแท็บ “โลโก้กลาง” เพื่อฝังลง PNG)';
+      const showNotice = isSignedIn() && (state.logoUsedFallback || state.logoExportBlockedByCors);
+      const isPreset = PRESET_LOGOS.some((l) => l.id === state.activeLogoId);
+      if (state.logoExportBlockedByCors && state.logoRenderMode === 'overlay') {
+        text.textContent = isPreset
+          ? 'แสดงโลโก้จริงในตัวอย่างแล้ว แต่การส่งออก PNG ยังติด CORS — กรุณาอัปเดต Code.gs เวอร์ชันล่าสุดและกด Deploy > New version (หรือตั้งค่าแชร์ไฟล์ Google Drive เป็น “ทุกคนที่มีลิงก์”)'
+          : 'ตัวอย่างแสดงภาพโลโก้ต้นฉบับจริงแล้ว แต่เว็บต้นทางและ Proxy จำกัดสิทธิ์ CORS ทำให้ไฟล์ PNG อาจไม่ติดโลโก้ (แนะนำดาวน์โหลดเป็น SVG หรืออัปโหลดไฟล์โลโก้ชั่วคราวในแท็บ “โลโก้กลาง” เพื่อฝังลง PNG)';
       } else if (state.logoUsedFallback) {
-        text.textContent = 'ไม่สามารถโหลดไฟล์รูปโลโก้จากลิงก์ภายนอกได้ จึงแสดงโลโก้สำรองแทน (ตรวจสอบการเชื่อมต่อหรืออัปโหลดไฟล์โลโก้ชั่วคราวในแท็บ “โลโก้กลาง”)';
+        text.textContent = isPreset
+          ? 'ไม่สามารถโหลดไฟล์โลโก้จาก Google Drive ได้ จึงแสดงโลโก้สำรองแทน — ตรวจสอบว่าตั้งค่าแชร์ไฟล์เป็น “ทุกคนที่มีลิงก์ (Anyone with the link)” และกด Deploy Code.gs New version แล้ว'
+          : 'ไม่สามารถโหลดไฟล์รูปโลโก้จากลิงก์ภายนอกได้ จึงแสดงโลโก้สำรองแทน (ตรวจสอบการเชื่อมต่อหรืออัปโหลดไฟล์โลโก้ชั่วคราวในแท็บ “โลโก้กลาง”)';
       }
 
       notice.classList.toggle('hidden', !showNotice);
@@ -1715,11 +1781,16 @@
       }
       const input = document.getElementById('logoUrlInput');
       const applyBtn = document.getElementById('applyLogoUrlBtn');
-      const url = (input?.value || '').trim();
-      if (!url || !/^https?:\/\//i.test(url)) {
+      const rawUrl = (input?.value || '').trim();
+      if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
         showToast('กรุณาวางลิงก์รูปภาพที่ขึ้นต้นด้วย https:// หรือ http://', 'error');
         return;
       }
+      const driveId = extractGoogleDriveFileId(rawUrl);
+      const url = driveId ? `https://lh3.googleusercontent.com/d/${driveId}=s1000` : rawUrl;
+      const urlMeta = driveId
+        ? { id: '', driveId, url, altUrl: `https://drive.google.com/thumbnail?id=${driveId}&sz=w1000` }
+        : null;
 
       if (applyBtn) {
         applyBtn.disabled = true;
@@ -1728,9 +1799,9 @@
 
       try {
         logoProbeCache.delete(url);
-        const res = await probeLogoForCanvas(url, '');
+        const res = await probeLogoForCanvas(url, '', urlMeta);
         if (res.mode === 'none' || res.usedFallback) {
-          showToast('ไม่สามารถโหลดรูปภาพจากลิงก์นี้ได้ กรุณาตรวจสอบ URL หรือใช้อัปโหลดชั่วคราวแทน', 'error');
+          showToast('ไม่สามารถโหลดรูปภาพจากลิงก์นี้ได้ กรุณาตรวจสอบสิทธิ์แชร์หรือใช้อัปโหลดชั่วคราวแทน', 'error');
           return;
         }
 
@@ -1938,6 +2009,7 @@
 
       const requestedUrl = state.qrOptions.logoUrl || '';
       const fallbackUrl = getCurrentPresetFallback();
+      const activePreset = PRESET_LOGOS.find((l) => l.id === state.activeLogoId) || null;
       const seq = ++logoResolveSeq;
 
       if (!requestedUrl) {
@@ -1995,7 +2067,7 @@
       }
 
       const probePromise = (async () => {
-        const result = await probeLogoForCanvas(requestedUrl, fallbackUrl);
+        const result = await probeLogoForCanvas(requestedUrl, fallbackUrl, activePreset);
         if (seq !== logoResolveSeq || !isSignedIn()) return;
         state.logoRenderMode = result.mode;
         state.resolvedLogoUrl = result.src;
@@ -2880,8 +2952,8 @@
             </button>
           `;
         }).join('');
-        updateColorPresetHighlights();
       }
+      updateColorPresetHighlights();
 
       // Frame styles
       const frameGrid = document.getElementById('frameStylesGrid');
@@ -2900,21 +2972,29 @@
           `;
         }).join('');
       }
-      document.getElementById('frameCaptionWrapper')?.classList.toggle('hidden', o.frame === 'none');
+      const frameCapBox = document.getElementById('frameCaptionWrapper');
+      if (frameCapBox) frameCapBox.classList.toggle('hidden', o.frame === 'none');
 
-      // Preset logos
+      // Preset logos (Google Drive with safe multi-step fallback)
       const logoGrid = document.getElementById('presetLogosGrid');
       if (logoGrid) {
         logoGrid.innerHTML = PRESET_LOGOS.map((l) => {
           const active = state.activeLogoId === l.id;
           return `
-            <button type="button" data-preset-logo="${l.id}" class="flex items-center gap-3 rounded-xl border p-2.5 text-left transition ${
+            <button type="button" data-preset-logo="${l.id}" class="flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition ${
               active
                 ? 'border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600/25 dark:border-indigo-400 dark:bg-indigo-500/15'
                 : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/70'
             }">
-              <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1">
-                <img src="${escapeHtml(l.url)}" alt="${escapeHtml(l.label)}" onerror="this.onerror=null;this.src='${escapeHtml(l.fallback)}'" class="h-full w-full object-contain" />
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1">
+                <img
+                  src="${escapeHtml(l.url)}"
+                  alt="${escapeHtml(l.label)}"
+                  referrerpolicy="no-referrer"
+                  data-alt-src="${escapeHtml(l.altUrl || '')}"
+                  data-fallback-src="${escapeHtml(l.fallback)}"
+                  class="preset-logo-thumb h-full w-full object-contain"
+                />
               </div>
               <div class="min-w-0">
                 <p class="truncate text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(l.label)}</p>
@@ -3646,6 +3726,17 @@
       });
 
       // Logo Selectors, Temporary Upload & External URL
+      document.getElementById('presetLogosGrid').addEventListener('error', (e) => {
+        const img = e.target;
+        if (!(img instanceof HTMLImageElement) || !img.classList.contains('preset-logo-thumb')) return;
+        if (img.dataset.altSrc && img.dataset.triedAlt !== '1') {
+          img.dataset.triedAlt = '1';
+          img.src = img.dataset.altSrc;
+        } else if (img.dataset.fallbackSrc && img.src !== img.dataset.fallbackSrc) {
+          img.src = img.dataset.fallbackSrc;
+        }
+      }, true);
+
       document.getElementById('presetLogosGrid').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-preset-logo]');
         if (!btn || !isSignedIn()) return;
