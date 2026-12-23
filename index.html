@@ -32,18 +32,13 @@
   <!-- QR Code Styling Library -->
   <script src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
 
-  <!-- ค่าหลักของระบบและกลไก Redirect อัตโนมัติเมื่อเปิดผ่าน ?c=SHORT_CODE -->
+  <!-- ค่าหลักของระบบ (ฝังตายตัวในโค้ด ไม่มีหน้าต่างตั้งค่าให้ผู้ใช้ภายนอกแก้ไขได้) -->
   <script>
-    // =========================================================================
-    // ตั้งค่าหลักของระบบ (ผูกกับ Google Apps Script และ GitHub Pages ของคุณแล้ว)
-    // =========================================================================
-    const DEFAULT_CONFIG = {
+    const APP_CONFIG = Object.freeze({
       gasUrl: 'https://script.google.com/macros/s/AKfycbyrqzgTUUJiuPoO5XsTSrTdhb8GgRqNNdEgN58Ga3ksZt0mQnckjh3dypyM5OW7T4a8/exec',
       baseUrl: 'https://educationcra.github.io/',
       fallbackUrl: 'https://www.cra.ac.th',
-      defaultMode: 'live', // 'live' เชื่อมต่อ Google Sheets จริง | 'demo' ข้อมูลจำลอง
-      apiToken: '',        // เว้นว่างไว้ถ้าไม่ได้ตั้ง API_TOKEN ใน Code.gs
-    };
+    });
 
     // ดักจับพารามิเตอร์ ?c=xxxx เพื่อให้ Redirect ทันทีแบบไม่มีโฆษณาคั่น
     const INITIAL_PARAMS = new URLSearchParams(window.location.search);
@@ -52,7 +47,7 @@
     if (REDIRECT_SHORT_CODE) {
       const ua = encodeURIComponent(navigator.userAgent || 'Unknown');
       const ref = encodeURIComponent(document.referrer || 'Direct');
-      window.__REDIRECT_TARGET__ = `${DEFAULT_CONFIG.gasUrl}?c=${encodeURIComponent(REDIRECT_SHORT_CODE)}&ua=${ua}&ref=${ref}`;
+      window.__REDIRECT_TARGET__ = `${APP_CONFIG.gasUrl}?c=${encodeURIComponent(REDIRECT_SHORT_CODE)}&ua=${ua}&ref=${ref}`;
       window.location.replace(window.__REDIRECT_TARGET__);
     }
   </script>
@@ -101,7 +96,7 @@
     <h2 class="text-lg font-bold text-slate-900 dark:text-white">กำลังนำคุณไปยังหน้าปลายทาง...</h2>
     <p id="redirectCodeBadge" class="mt-2 rounded-full bg-indigo-50 px-3 py-1 font-mono text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"></p>
     <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">ไม่มีโฆษณาคั่น • กำลังส่งต่อผ่านระบบย่อลิงก์ EducationCRA</p>
-    <a id="redirectManualLink" href="https://www.cra.ac.th" class="mt-5 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500">
+    <a id="redirectManualLink" href="https://www.cra.ac.th" rel="noopener noreferrer" class="mt-5 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500">
       คลิกที่นี่หากไม่เปลี่ยนหน้าอัตโนมัติ
     </a>
   </div>
@@ -135,23 +130,29 @@
 
         <!-- Center Navigation Tabs (Desktop) -->
         <nav class="hidden items-center gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 md:flex dark:border-slate-800 dark:bg-slate-900/80" aria-label="Main navigation">
-          <button data-nav="studio" class="nav-tab flex items-center gap-2 rounded-lg bg-white px-4 py-1.5 text-sm font-semibold text-slate-900 shadow-sm transition dark:bg-slate-800 dark:text-white">
+          <button data-nav="studio" type="button" class="nav-tab flex items-center gap-2 rounded-lg bg-white px-4 py-1.5 text-sm font-semibold text-slate-900 shadow-sm transition dark:bg-slate-800 dark:text-white">
             <svg class="h-4 w-4 text-indigo-600 dark:text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
             สร้างลิงก์ &amp; QR
           </button>
-          <button data-nav="links" class="nav-tab flex items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">
+          <button data-nav="links" type="button" class="nav-tab flex items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
             จัดการลิงก์ &amp; สถิติ
-            <span id="navLinksCount" class="rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200">0</span>
+            <span id="navLinksCount" class="rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200">—</span>
           </button>
         </nav>
 
-        <!-- Right Utility Controls -->
+        <!-- Right Utility Controls (ไม่มีปุ่มตั้งค่าเปิดเผย URL ระบบ) -->
         <div class="flex items-center gap-2">
-          <!-- Connection Mode Pill -->
-          <button id="openSettingsBtn" type="button" class="flex min-h-[36px] items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:opacity-90 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300" title="ตั้งค่าการเชื่อมต่อ Google Apps Script">
-            <span id="modeDot" class="h-2 w-2 rounded-full bg-emerald-500"></span>
-            <span id="modeLabel">Sheets จริง</span>
+          <!-- Connection Status Badge (กดเพื่อตรวจสอบการเชื่อมต่อใหม่เท่านั้น) -->
+          <button id="connectionStatusPill" type="button" title="คลิกเพื่อตรวจสอบสถานะการเชื่อมต่อ" class="flex min-h-[36px] items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800">
+            <span id="statusDot" class="h-2 w-2 rounded-full bg-slate-400"></span>
+            <span id="statusLabel">กำลังตรวจสอบ...</span>
+          </button>
+
+          <!-- Admin Auth Button (แสดงเมื่อเปิดใช้งานรหัสผ่านผู้ดูแลใน Code.gs) -->
+          <button id="adminAuthBtn" type="button" class="hidden min-h-[36px] items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span id="adminAuthLabel">ผู้ดูแลระบบ</span>
           </button>
 
           <!-- Dark/Light Theme Toggle -->
@@ -163,11 +164,11 @@
 
         <!-- Mobile Navigation Tabs -->
         <nav class="grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 md:hidden dark:border-slate-800 dark:bg-slate-900/80" aria-label="Mobile navigation">
-          <button data-nav="studio" class="nav-tab-mobile flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white">
+          <button data-nav="studio" type="button" class="nav-tab-mobile flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white">
             สร้างลิงก์ &amp; QR
           </button>
-          <button data-nav="links" class="nav-tab-mobile flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
-            จัดการลิงก์ (<span id="navLinksCountMobile">0</span>)
+          <button data-nav="links" type="button" class="nav-tab-mobile flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
+            จัดการลิงก์ (<span id="navLinksCountMobile">—</span>)
           </button>
         </nav>
       </div>
@@ -175,13 +176,13 @@
 
     <!-- Main Container -->
     <main class="relative z-10 mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <!-- Live Sync Error / Info Banner (แสดงเฉพาะเมื่อเชื่อมต่อ GAS ไม่ได้) -->
+      <!-- Live Sync Error Banner (แสดงเฉพาะกรณีเชื่อมต่อ Google Sheets ไม่สำเร็จจริง) -->
       <div id="syncBanner" class="mb-5 hidden animate-fade-up items-start justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
         <div class="flex items-start gap-2.5">
           <svg class="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           <div>
-            <p class="font-semibold" id="syncBannerTitle">ไม่สามารถดึงข้อมูลล่าสุดจาก Google Sheets ได้</p>
-            <p class="mt-0.5 opacity-90" id="syncBannerDesc">ตรวจสอบว่าได้ Deploy Code.gs เป็น Web app แบบ Anyone และเปิดสิทธิ์เรียบร้อยแล้ว (ยังสร้าง QR Code และดาวน์โหลดได้ตามปกติ)</p>
+            <p class="font-semibold" id="syncBannerTitle">ไม่สามารถเชื่อมต่อฐานข้อมูลลิงก์ได้ในขณะนี้</p>
+            <p class="mt-0.5 opacity-90" id="syncBannerDesc">กรุณาลองรีเฟรชใหม่อีกครั้ง (คุณยังคงสร้างและดาวน์โหลด QR Code ได้ตามปกติ)</p>
           </div>
         </div>
         <button id="retrySyncBtn" type="button" class="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white transition hover:bg-amber-700">ลองใหม่</button>
@@ -201,12 +202,18 @@
                   <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-xs font-bold text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">1</span>
                   <div>
                     <h2 class="text-base font-bold text-slate-900 dark:text-white">สร้างลิงก์ย่อใหม่</h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">บันทึกลง Google Sheets พร้อมนับสถิติการสแกนอัตโนมัติ</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">บันทึกลงฐานข้อมูลพร้อมนับสถิติการสแกนอัตโนมัติ</p>
                   </div>
                 </div>
                 <button id="generateSlugBtn" type="button" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
                   สุ่มรหัสย่อ
                 </button>
+              </div>
+
+              <!-- แถบแจ้งให้เข้าสู่ระบบผู้ดูแล (แสดงเมื่อเปิดใช้งานรหัสผ่านใน Code.gs และยังไม่ล็อกอิน) -->
+              <div id="createLockNotice" class="mb-4 hidden items-center justify-between gap-3 rounded-xl border border-indigo-200/80 bg-indigo-50/70 px-3.5 py-2.5 text-xs text-indigo-900 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-200">
+                <span>กรุณาเข้าสู่ระบบผู้ดูแลเพื่อบันทึกลิงก์ย่อ (สร้าง QR จากลิงก์จริงได้ทันทีโดยไม่ต้องล็อกอิน)</span>
+                <button id="openLoginFromCreateBtn" type="button" class="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white transition hover:bg-indigo-700">เข้าสู่ระบบ</button>
               </div>
 
               <form id="createLinkForm" class="space-y-4">
@@ -230,7 +237,7 @@
                         id="shortCodeInput"
                         type="text"
                         required
-                        pattern="[a-zA-Z0-9_-]{1,64}"
+                        pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}"
                         placeholder="เช่น megafair2027"
                         class="min-w-0 flex-1 bg-transparent px-3 py-2.5 font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white"
                       />
@@ -243,6 +250,7 @@
                     <input
                       id="campaignTitleInput"
                       type="text"
+                      maxlength="120"
                       placeholder="เช่น โปสเตอร์ประชาสัมพันธ์ 2027"
                       class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-700 dark:bg-slate-950/60 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-900"
                     />
@@ -293,13 +301,13 @@
 
               <!-- Sub-tabs Header -->
               <div class="grid grid-cols-3 border-b border-slate-200/80 bg-slate-50/70 p-1.5 sm:px-6 dark:border-slate-800 dark:bg-slate-950/40">
-                <button data-qr-tab="content" class="qr-tab-btn rounded-xl bg-white py-2 text-xs font-bold text-indigo-600 shadow-sm transition sm:text-sm dark:bg-slate-800 dark:text-indigo-300">
+                <button data-qr-tab="content" type="button" class="qr-tab-btn rounded-xl bg-white py-2 text-xs font-bold text-indigo-600 shadow-sm transition sm:text-sm dark:bg-slate-800 dark:text-indigo-300">
                   เนื้อหา &amp; รูปทรง
                 </button>
-                <button data-qr-tab="style" class="qr-tab-btn rounded-xl py-2 text-xs font-medium text-slate-600 transition hover:text-slate-900 sm:text-sm dark:text-slate-400 dark:hover:text-white">
+                <button data-qr-tab="style" type="button" class="qr-tab-btn rounded-xl py-2 text-xs font-medium text-slate-600 transition hover:text-slate-900 sm:text-sm dark:text-slate-400 dark:hover:text-white">
                   สี &amp; กรอบการ์ด
                 </button>
-                <button data-qr-tab="logo" class="qr-tab-btn rounded-xl py-2 text-xs font-medium text-slate-600 transition hover:text-slate-900 sm:text-sm dark:text-slate-400 dark:hover:text-white">
+                <button data-qr-tab="logo" type="button" class="qr-tab-btn rounded-xl py-2 text-xs font-medium text-slate-600 transition hover:text-slate-900 sm:text-sm dark:text-slate-400 dark:hover:text-white">
                   โลโก้กลาง
                 </button>
               </div>
@@ -315,7 +323,7 @@
                     <input
                       id="qrDataInput"
                       type="text"
-                      value="https://educationcra.github.io/?c=megafair2027"
+                      value="https://www.cra.ac.th"
                       placeholder="https://educationcra.github.io/?c=..."
                       class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 font-mono text-xs text-slate-900 transition focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-500/10 sm:text-sm dark:border-slate-700 dark:bg-slate-950/60 dark:text-white dark:focus:border-indigo-400 dark:focus:bg-slate-900"
                     />
@@ -323,23 +331,17 @@
 
                   <div>
                     <label class="mb-2 block text-xs font-semibold text-slate-700 dark:text-slate-300">รูปแบบจุด (Dot Pattern)</label>
-                    <div id="dotStylesGrid" class="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                      <!-- Rendered by JS -->
-                    </div>
+                    <div id="dotStylesGrid" class="grid grid-cols-3 gap-2 sm:grid-cols-6"></div>
                   </div>
 
                   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <label class="mb-2 block text-xs font-semibold text-slate-700 dark:text-slate-300">กรอบมุม (Corner Square)</label>
-                      <div id="cornerSquareGrid" class="grid grid-cols-3 gap-2">
-                        <!-- Rendered by JS -->
-                      </div>
+                      <div id="cornerSquareGrid" class="grid grid-cols-3 gap-2"></div>
                     </div>
                     <div>
                       <label class="mb-2 block text-xs font-semibold text-slate-700 dark:text-slate-300">จุดในมุม (Corner Dot)</label>
-                      <div id="cornerDotGrid" class="grid grid-cols-2 gap-2">
-                        <!-- Rendered by JS -->
-                      </div>
+                      <div id="cornerDotGrid" class="grid grid-cols-2 gap-2"></div>
                     </div>
                   </div>
 
@@ -361,9 +363,7 @@
                 <div id="qrTabStyle" class="hidden space-y-5">
                   <div>
                     <label class="mb-2 block text-xs font-semibold text-slate-700 dark:text-slate-300">ชุดสีสำเร็จรูป (Color Presets)</label>
-                    <div id="colorPresetsGrid" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      <!-- Rendered by JS -->
-                    </div>
+                    <div id="colorPresetsGrid" class="grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
                   </div>
 
                   <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/50">
@@ -415,9 +415,7 @@
 
                   <div>
                     <label class="mb-2 block text-xs font-semibold text-slate-700 dark:text-slate-300">รูปแบบกรอบการ์ดสำหรับส่งออก PNG</label>
-                    <div id="frameStylesGrid" class="grid grid-cols-3 gap-2.5">
-                      <!-- Rendered by JS -->
-                    </div>
+                    <div id="frameStylesGrid" class="grid grid-cols-3 gap-2.5"></div>
                     <div id="frameCaptionWrapper" class="mt-3 hidden">
                       <label for="frameCaptionInput" class="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">ข้อความใต้ QR Code</label>
                       <input id="frameCaptionInput" type="text" value="สแกนเพื่อเข้าสู่เว็บไซต์" maxlength="48" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950/60 dark:text-white" />
@@ -427,7 +425,6 @@
 
                 <!-- TAB 3: LOGO (Temporary RAM only + 2 Defaults + URL) -->
                 <div id="qrTabLogo" class="hidden space-y-5">
-                  <!-- แถบแจ้งสถานะความเป็นส่วนตัว: ไม่บันทึกรูปลงฐานข้อมูล -->
                   <div class="flex items-start gap-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-3 text-xs text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-200">
                     <svg class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
                     <p class="leading-relaxed">
@@ -435,7 +432,6 @@
                     </p>
                   </div>
 
-                  <!-- สถานะโลโก้ที่ใช้งานอยู่ -->
                   <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2 text-xs dark:border-slate-800 dark:bg-slate-950/60">
                     <span class="text-slate-500 dark:text-slate-400">โลโก้ที่ใช้อยู่ปัจจุบัน:</span>
                     <span id="activeLogoStatusBadge" class="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
@@ -443,15 +439,12 @@
                     </span>
                   </div>
 
-                  <!-- Default Brand Preset Logos (CRA Brand & EducationCRA Brand) -->
                   <div>
                     <div class="mb-2 flex items-center justify-between">
                       <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">โลโก้ค่าเริ่มต้น (คลิกเพื่อเลือก)</label>
                       <button id="removeLogoBtn" type="button" class="text-xs font-medium text-rose-600 hover:text-rose-700 dark:text-rose-400">ไม่ใส่โลโก้</button>
                     </div>
-                    <div id="presetLogosGrid" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                      <!-- Rendered by JS -->
-                    </div>
+                    <div id="presetLogosGrid" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2"></div>
                   </div>
 
                   <!-- Drag & Drop Temporary Upload Zone -->
@@ -532,15 +525,10 @@
               <!-- Preview Stage with selectable card frame -->
               <div class="flex min-h-[340px] items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/90 p-5 dark:border-slate-700/80 dark:bg-slate-950/70">
                 <div id="qrFrameCard" class="inline-flex flex-col items-center rounded-2xl bg-white p-3 shadow-sm transition-all duration-200">
-                  <!-- Top label for Campaign frame -->
                   <div id="frameTopBadge" class="mb-2 hidden items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
                     EducationCRA
                   </div>
-
-                  <!-- QR Rendering Container -->
                   <div id="qrPreviewTarget" class="flex items-center justify-center overflow-hidden rounded-xl"></div>
-
-                  <!-- Bottom caption for Scan Me / Campaign frames -->
                   <div id="frameBottomCaption" class="mt-2.5 hidden w-full text-center">
                     <p id="frameCaptionDisplay" class="text-xs font-extrabold tracking-wide text-slate-900">สแกนเพื่อเข้าสู่เว็บไซต์</p>
                     <p id="frameUrlDisplay" class="mt-0.5 truncate font-mono text-[10px] text-slate-400"></p>
@@ -578,7 +566,7 @@
 
                 <button id="testRedirectBtn" type="button" class="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-indigo-200/80 bg-indigo-50/70 px-4 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100/80 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20">
                   <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                  ทดสอบจำลองการสแกน (Test Redirect)
+                  ตรวจสอบปลายทางลิงก์ (Preview Redirect)
                 </button>
               </div>
             </div>
@@ -590,94 +578,107 @@
       <!-- VIEW 2: LINKS & ANALYTICS DASHBOARD                             -->
       <!-- =============================================================== -->
       <section id="viewLinks" class="hidden animate-fade-up space-y-6">
-        <!-- KPI Summary Cards -->
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div class="rounded-2xl border border-slate-200/80 bg-white/95 p-5 shadow-soft dark:border-slate-800 dark:bg-slate-900/90">
-            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">ลิงก์ย่อทั้งหมด</p>
-            <p id="kpiTotalLinks" class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">0</p>
-            <p class="mt-1 text-[11px] text-slate-400">ในฐานข้อมูล Links</p>
+        <!-- การ์ดล็อกหน้าจัดการลิงก์ (แสดงเฉพาะเมื่อเปิดใช้รหัสผ่านใน Code.gs และยังไม่ล็อกอิน) -->
+        <div id="linksLockedCard" class="mx-auto hidden max-w-md flex-col items-center rounded-2xl border border-slate-200/80 bg-white/95 px-6 py-12 text-center shadow-soft dark:border-slate-800 dark:bg-slate-900/90">
+          <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+            <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           </div>
-          <div class="rounded-2xl border border-slate-200/80 bg-white/95 p-5 shadow-soft dark:border-slate-800 dark:bg-slate-900/90">
-            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">เปิดใช้งานอยู่ (Active)</p>
-            <p id="kpiActiveLinks" class="mt-2 text-3xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">0</p>
-            <p class="mt-1 text-[11px] text-slate-400">พร้อม Redirect ทันที</p>
-          </div>
-          <div class="rounded-2xl border border-slate-200/80 bg-white/95 p-5 shadow-soft dark:border-slate-800 dark:bg-slate-900/90">
-            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">ยอดสแกน / คลิกรวม</p>
-            <p id="kpiTotalClicks" class="mt-2 text-3xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400">0</p>
-            <p class="mt-1 text-[11px] text-slate-400">สะสมทั้งหมด</p>
-          </div>
-          <div class="rounded-2xl border border-slate-200/80 bg-white/95 p-5 shadow-soft dark:border-slate-800 dark:bg-slate-900/90">
-            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">ลิงก์ยอดนิยมสูงสุด</p>
-            <p id="kpiTopLink" class="mt-2 truncate font-mono text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">—</p>
-            <p id="kpiTopLinkClicks" class="mt-1 text-[11px] text-slate-400">0 ครั้ง</p>
-          </div>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">พื้นที่สำหรับผู้ดูแลระบบ</h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            รายการลิงก์ย่อและสถิติถูกป้องกันด้วยรหัสผ่านฝั่งเซิร์ฟเวอร์ กรุณาเข้าสู่ระบบเพื่อดู แก้ไข หรือจัดการลิงก์
+          </p>
+          <button id="openLoginFromLinksBtn" type="button" class="mt-5 inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
+            เข้าสู่ระบบผู้ดูแล
+          </button>
         </div>
 
-        <!-- Links Table Card -->
-        <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 shadow-soft dark:border-slate-800 dark:bg-slate-900/90">
-          <!-- Toolbar -->
-          <div class="flex flex-col gap-3 border-b border-slate-200/80 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 dark:border-slate-800">
-            <div class="relative flex-1 sm:max-w-xs">
-              <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input id="searchLinksInput" type="search" placeholder="ค้นหารหัสย่อ, ชื่อแคมเปญ, URL..." class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950/60 dark:text-white" />
+        <!-- เนื้อหาแดชบอร์ดจัดการลิงก์ -->
+        <div id="linksDashboardContent" class="space-y-6">
+          <!-- KPI Summary Cards -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="rounded-2xl border border-slate-200/80 bg-white/95 p-5 shadow-soft dark:border-slate-800 dark:bg-slate-900/90">
+              <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">ลิงก์ย่อทั้งหมด</p>
+              <p id="kpiTotalLinks" class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">0</p>
+              <p class="mt-1 text-[11px] text-slate-400">ในฐานข้อมูล Links</p>
             </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <select id="statusFilterSelect" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-200">
-                <option value="ALL">สถานะ: ทั้งหมด</option>
-                <option value="Active">Active เท่านั้น</option>
-                <option value="Inactive">Inactive เท่านั้น</option>
-              </select>
-
-              <select id="sortLinksSelect" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-200">
-                <option value="newest">เรียง: ล่าสุด</option>
-                <option value="clicks">เรียง: ยอดสแกนมากสุด</option>
-                <option value="code">เรียง: รหัส A–Z</option>
-              </select>
-
-              <button id="refreshLinksBtn" type="button" class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
-                <svg id="refreshSpinner" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
-                รีเฟรช
-              </button>
-
-              <button id="exportCsvBtn" type="button" class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500">
-                ส่งออก CSV
-              </button>
+            <div class="rounded-2xl border border-slate-200/80 bg-white/95 p-5 shadow-soft dark:border-slate-800 dark:bg-slate-900/90">
+              <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">เปิดใช้งานอยู่ (Active)</p>
+              <p id="kpiActiveLinks" class="mt-2 text-3xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">0</p>
+              <p class="mt-1 text-[11px] text-slate-400">พร้อม Redirect ทันที</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/80 bg-white/95 p-5 shadow-soft dark:border-slate-800 dark:bg-slate-900/90">
+              <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">ยอดสแกน / คลิกรวม</p>
+              <p id="kpiTotalClicks" class="mt-2 text-3xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400">0</p>
+              <p class="mt-1 text-[11px] text-slate-400">สะสมทั้งหมด</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/80 bg-white/95 p-5 shadow-soft dark:border-slate-800 dark:bg-slate-900/90">
+              <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">ลิงก์ยอดนิยมสูงสุด</p>
+              <p id="kpiTopLink" class="mt-2 truncate font-mono text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">—</p>
+              <p id="kpiTopLinkClicks" class="mt-1 text-[11px] text-slate-400">0 ครั้ง</p>
             </div>
           </div>
 
-          <!-- Desktop Table -->
-          <div class="hidden overflow-x-auto md:block">
-            <table class="w-full text-left text-sm">
-              <thead class="border-b border-slate-200/80 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
-                <tr>
-                  <th class="px-5 py-3">รหัสย่อ / แคมเปญ</th>
-                  <th class="px-5 py-3">URL ปลายทาง</th>
-                  <th class="px-5 py-3">ยอดสแกน</th>
-                  <th class="px-5 py-3">สถานะ</th>
-                  <th class="px-5 py-3">วันที่สร้าง</th>
-                  <th class="px-5 py-3 text-right">จัดการ</th>
-                </tr>
-              </thead>
-              <tbody id="linksTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80">
-                <!-- Rendered by JS -->
-              </tbody>
-            </table>
-          </div>
+          <!-- Links Table Card -->
+          <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 shadow-soft dark:border-slate-800 dark:bg-slate-900/90">
+            <!-- Toolbar -->
+            <div class="flex flex-col gap-3 border-b border-slate-200/80 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 dark:border-slate-800">
+              <div class="relative flex-1 sm:max-w-xs">
+                <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="searchLinksInput" type="search" placeholder="ค้นหารหัสย่อ, ชื่อแคมเปญ, URL..." class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950/60 dark:text-white" />
+              </div>
 
-          <!-- Mobile Card List -->
-          <div id="linksMobileList" class="divide-y divide-slate-100 md:hidden dark:divide-slate-800/80">
-            <!-- Rendered by JS -->
-          </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="statusFilterSelect" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-200">
+                  <option value="ALL">สถานะ: ทั้งหมด</option>
+                  <option value="Active">Active เท่านั้น</option>
+                  <option value="Inactive">Inactive เท่านั้น</option>
+                </select>
 
-          <!-- Empty State -->
-          <div id="linksEmptyState" class="hidden flex-col items-center justify-center px-6 py-14 text-center">
-            <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
-              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                <select id="sortLinksSelect" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-200">
+                  <option value="newest">เรียง: ล่าสุด</option>
+                  <option value="clicks">เรียง: ยอดสแกนมากสุด</option>
+                  <option value="code">เรียง: รหัส A–Z</option>
+                </select>
+
+                <button id="refreshLinksBtn" type="button" class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+                  <svg id="refreshSpinner" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                  รีเฟรช
+                </button>
+
+                <button id="exportCsvBtn" type="button" class="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500">
+                  ส่งออก CSV
+                </button>
+              </div>
             </div>
-            <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">ไม่พบรายการลิงก์ย่อ</p>
-            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">ลองเปลี่ยนคำค้นหาหรือสร้างลิงก์ใหม่ในแท็บ “สร้างลิงก์ &amp; QR”</p>
+
+            <!-- Desktop Table -->
+            <div class="hidden overflow-x-auto md:block">
+              <table class="w-full text-left text-sm">
+                <thead class="border-b border-slate-200/80 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
+                  <tr>
+                    <th class="px-5 py-3">รหัสย่อ / แคมเปญ</th>
+                    <th class="px-5 py-3">URL ปลายทาง</th>
+                    <th class="px-5 py-3">ยอดสแกน</th>
+                    <th class="px-5 py-3">สถานะ</th>
+                    <th class="px-5 py-3">วันที่สร้าง</th>
+                    <th class="px-5 py-3 text-right">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="linksTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Card List -->
+            <div id="linksMobileList" class="divide-y divide-slate-100 md:hidden dark:divide-slate-800/80"></div>
+
+            <!-- Empty State -->
+            <div id="linksEmptyState" class="hidden flex-col items-center justify-center px-6 py-14 text-center">
+              <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </div>
+              <p id="emptyStateTitle" class="text-sm font-semibold text-slate-800 dark:text-slate-100">ไม่พบรายการลิงก์ย่อ</p>
+              <p id="emptyStateDesc" class="mt-1 text-xs text-slate-500 dark:text-slate-400">ลองเปลี่ยนคำค้นหาหรือสร้างลิงก์ใหม่ในแท็บ “สร้างลิงก์ &amp; QR”</p>
+            </div>
           </div>
         </div>
       </section>
@@ -685,60 +686,51 @@
 
     <!-- Footer -->
     <footer class="relative z-10 mx-auto max-w-7xl px-4 pb-10 pt-2 text-center text-[11px] text-slate-400 sm:px-6 lg:px-8 dark:text-slate-500">
-      LinkQR Studio • ไม่มีโฆษณาคั่น • โลโก้อัปโหลดทำงานชั่วคราวในหน่วยความจำเครื่องคุณเท่านั้น (RAM) • ข้อมูลลิงก์จัดเก็บบน Google Sheets ของคุณเอง
+      LinkQR Studio • ไม่มีโฆษณาคั่น • โลโก้อัปโหลดทำงานชั่วคราวในหน่วยความจำเครื่องคุณเท่านั้น (RAM)
     </footer>
   </div>
 
   <!-- =============================================================== -->
-  <!-- MODALS (Settings / Edit / Delete Confirm / Test Redirect)       -->
+  <!-- MODALS (Admin Login / Edit / Delete Confirm / Test Redirect)    -->
   <!-- =============================================================== -->
 
-  <!-- MODAL: Connection Settings -->
-  <div id="settingsModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-lg animate-fade-up rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+  <!-- MODAL: Admin Login (ตรวจสอบกับ Script Properties ฝั่งเซิร์ฟเวอร์เท่านั้น) -->
+  <div id="adminLoginModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm animate-fade-up rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
       <div class="mb-4 flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold text-slate-900 dark:text-white">ตั้งค่าการเชื่อมต่อระบบ</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">กำหนดโหมดทำงานและ URL ของ Google Apps Script</p>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">เข้าสู่ระบบผู้ดูแล</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">กรอกรหัสผ่านเพื่อสร้างและจัดการลิงก์ย่อ</p>
         </div>
-        <button data-close-modal="settingsModal" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white">
+        <button data-close-modal="adminLoginModal" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
-
-      <div class="space-y-4">
-        <div class="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-950">
-          <button id="modeLiveBtn" type="button" class="rounded-lg bg-white py-2 text-xs font-bold text-emerald-700 shadow-sm dark:bg-slate-800 dark:text-emerald-300">
-            เชื่อมต่อ Sheets จริง (Live)
-          </button>
-          <button id="modeDemoBtn" type="button" class="rounded-lg py-2 text-xs font-medium text-slate-600 dark:text-slate-400">
-            โหมดจำลอง (Demo)
-          </button>
-        </div>
-
+      <form id="adminLoginForm" class="space-y-4">
         <div>
-          <label for="settingGasUrl" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Google Apps Script Web App URL (/exec)</label>
-          <input id="settingGasUrl" type="url" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
-        </div>
-
-        <div>
-          <label for="settingBaseUrl" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">Base Redirect URL (โดเมน GitHub Pages)</label>
-          <input id="settingBaseUrl" type="url" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
-        </div>
-
-        <div>
-          <label for="settingApiToken" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">API Token (ไม่บังคับ — กรอกเฉพาะกรณีตั้งค่าใน Code.gs)</label>
-          <input id="settingApiToken" type="password" placeholder="เว้นว่างไว้ถ้าไม่ได้ตั้งค่า API_TOKEN" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
-        </div>
-
-        <div class="flex items-center justify-between gap-2 pt-2">
-          <button id="resetSettingsDefaultBtn" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white">คืนค่าเริ่มต้น</button>
-          <div class="flex items-center gap-2">
-            <button data-close-modal="settingsModal" type="button" class="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">ยกเลิก</button>
-            <button id="saveSettingsBtn" type="button" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">บันทึกการตั้งค่า</button>
+          <label for="adminPasswordInput" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">รหัสผ่านผู้ดูแลระบบ</label>
+          <div class="relative">
+            <input
+              id="adminPasswordInput"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="กรอกรหัสผ่าน"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-3.5 pr-11 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+            <button id="togglePasswordVisBtn" type="button" aria-label="แสดงหรือซ่อนรหัสผ่าน" class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
           </div>
+          <p id="loginErrorMsg" class="mt-1.5 hidden text-xs font-medium text-rose-600 dark:text-rose-400"></p>
         </div>
-      </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button data-close-modal="adminLoginModal" type="button" class="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">ยกเลิก</button>
+          <button id="loginSubmitBtn" type="submit" class="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60">
+            <span id="loginSubmitText">เข้าสู่ระบบ</span>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -762,7 +754,7 @@
         </div>
         <div>
           <label for="editTitleInput" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">ชื่อกิจกรรม / แคมเปญ</label>
-          <input id="editTitleInput" type="text" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+          <input id="editTitleInput" type="text" maxlength="120" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
         </div>
         <div>
           <label for="editStatusSelect" class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">สถานะ</label>
@@ -796,11 +788,11 @@
     </div>
   </div>
 
-  <!-- MODAL: Test Redirect Simulator -->
+  <!-- MODAL: Test Redirect Preview -->
   <div id="testRedirectModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
     <div class="w-full max-w-md animate-fade-up rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
       <div class="mb-4 flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-900 dark:text-white">จำลองขั้นตอนการสแกน</h3>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">ตรวจสอบปลายทางลิงก์</h3>
         <button data-close-modal="testRedirectModal" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
@@ -812,16 +804,16 @@
         </div>
         <div class="flex items-center gap-2 text-slate-400">
           <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
-          <span>Google Apps Script บวก +1 ยอดสแกน และบันทึก Click_Logs</span>
+          <span>ส่งต่อโดยไม่มีโฆษณาคั่น พร้อมนับสถิติอัตโนมัติ</span>
         </div>
         <div>
-          <p class="text-[11px] font-semibold uppercase text-slate-400">2. ปลายทางจริง</p>
+          <p class="text-[11px] font-semibold uppercase text-slate-400">2. ปลายทาง</p>
           <p id="simDestUrl" class="mt-0.5 break-all font-mono font-semibold text-emerald-700 dark:text-emerald-400"></p>
         </div>
       </div>
       <div class="mt-4 flex items-center justify-end gap-2">
         <button data-close-modal="testRedirectModal" type="button" class="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">ปิด</button>
-        <a id="simOpenLinkBtn" href="https://www.cra.ac.th" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">เปิดลิงก์ปลายทาง</a>
+        <a id="simOpenLinkBtn" href="https://www.cra.ac.th" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">เปิดลิงก์</a>
       </div>
     </div>
   </div>
@@ -836,8 +828,8 @@
     // =========================================================================
     // 1. CONSTANTS & PRESETS
     // =========================================================================
-    const STORAGE_KEY_SETTINGS = 'linkqr_studio_settings_v2';
-    const STORAGE_KEY_THEME = 'linkqr_studio_theme_v2';
+    const STORAGE_KEY_THEME = 'linkqr_studio_theme_v3';
+    const SESSION_KEY_AUTH = 'linkqr_admin_session';
 
     // สร้าง SVG data URL (UTF-8, ไม่ใช้ base64) เป็น Fallback กรณีโหลดรูปภาพจากภายนอกไม่ได้
     const createSvgLogoDataUrl = (bg, innerSvg) => {
@@ -869,7 +861,7 @@
       { id: 'classy', label: 'คลาสสิก', svg: '<path d="M3 3h8v8H6a3 3 0 0 1-3-3zM13 3h8v5a3 3 0 0 1-3 3h-5zM3 13h8v8H3z"/>' },
       { id: 'classy-rounded', label: 'โค้ง', svg: '<path d="M3 7a4 4 0 0 1 4-4h4v4a4 4 0 0 1-4 4H3zM13 3h4a4 4 0 0 1 4 4v4h-4a4 4 0 0 1-4-4zM3 13h8v8H7a4 4 0 0 1-4-4z"/>' },
       { id: 'square', label: 'เหลี่ยม', svg: '<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/>' },
-      { id: 'extra-rounded', label: 'พอง', svg: '<rect x="3" y="3" width="8" height="8" rx="4"/><rect x="13" y="3" width="18" height="8" rx="4"/><rect x="3" y="13" width="8" height="8" rx="4"/>' },
+      { id: 'extra-rounded', label: 'พอง', svg: '<rect x="3" y="3" width="8" height="8" rx="4"/><rect x="13" y="3" width="8" height="8" rx="4"/><rect x="3" y="13" width="8" height="8" rx="4"/>' },
     ];
 
     const CORNER_SQUARES = [
@@ -898,60 +890,42 @@
       { id: 'campaign', label: 'ป้ายแคมเปญ', desc: 'ป้ายหัว+ข้อความ' },
     ];
 
-    // ข้อมูลตัวอย่างสำหรับโหมดจำลอง (Demo Mode)
-    const SAMPLE_DEMO_LINKS = [
-      {
-        code: 'megafair2027',
-        url: 'https://www.cra.ac.th',
-        title: 'ตัวอย่างลิงก์ CRA Mega Fair 2027',
-        clicks: 128,
-        status: 'Active',
-        createdDate: '2026-12-22',
-        shortLink: `${DEFAULT_CONFIG.baseUrl}?c=megafair2027`,
-      },
-      {
-        code: 'demo',
-        url: 'https://www.google.com',
-        title: 'ลิงก์ทดสอบระบบย่อลิงก์',
-        clicks: 42,
-        status: 'Active',
-        createdDate: '2026-12-22',
-        shortLink: `${DEFAULT_CONFIG.baseUrl}?c=demo`,
-      },
-    ];
-
     // =========================================================================
-    // 2. APPLICATION STATE
+    // 2. APPLICATION STATE (ไม่มีข้อมูล Demo ปลอมปนกับฐานข้อมูลจริง)
     // =========================================================================
-    const loadSavedSettings = () => {
+    const readSessionToken = () => {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY_SETTINGS);
-        if (!raw) return { ...DEFAULT_CONFIG };
-        const parsed = JSON.parse(raw);
-        return {
-          gasUrl: parsed.gasUrl || DEFAULT_CONFIG.gasUrl,
-          baseUrl: normalizeBaseUrl(parsed.baseUrl || DEFAULT_CONFIG.baseUrl),
-          fallbackUrl: parsed.fallbackUrl || DEFAULT_CONFIG.fallbackUrl,
-          mode: parsed.mode === 'demo' ? 'demo' : 'live',
-          apiToken: typeof parsed.apiToken === 'string' ? parsed.apiToken : '',
-        };
+        return sessionStorage.getItem(SESSION_KEY_AUTH) || '';
       } catch (e) {
-        return { ...DEFAULT_CONFIG };
+        return '';
+      }
+    };
+
+    const saveSessionToken = (token) => {
+      state.sessionToken = token || '';
+      try {
+        if (token) sessionStorage.setItem(SESSION_KEY_AUTH, token);
+        else sessionStorage.removeItem(SESSION_KEY_AUTH);
+      } catch (e) {
+        // ข้ามหากเบราว์เซอร์จำกัด sessionStorage
       }
     };
 
     const state = {
-      settings: loadSavedSettings(),
       activeView: 'studio',
       activeQrTab: 'content',
       pngResolution: 1200,
       links: [],
+      hasLoadedLinks: false,
+      authRequired: false,
+      sessionToken: readSessionToken(),
+      connectionStatus: 'checking', // 'checking' | 'online' | 'locked' | 'offline'
       isLoadingLinks: false,
       deleteTargetCode: null,
       tempLogoObjectUrl: null, // เก็บ Blob URL ชั่วคราวใน RAM เท่านั้น
       activeLogoId: 'cra',
       qrOptions: {
-        data: `${DEFAULT_CONFIG.baseUrl}?c=megafair2027`,
+        data: APP_CONFIG.fallbackUrl,
         dotStyle: 'rounded',
         cornerSquare: 'extra-rounded',
         cornerDot: 'dot',
@@ -975,14 +949,6 @@
     // =========================================================================
     // 3. UTILITIES & HELPERS
     // =========================================================================
-    function normalizeBaseUrl(raw) {
-      let url = String(raw || DEFAULT_CONFIG.baseUrl).trim();
-      if (!url) url = DEFAULT_CONFIG.baseUrl;
-      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-      if (!url.endsWith('/') && !url.includes('?')) url += '/';
-      return url;
-    }
-
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -992,8 +958,14 @@
         .replace(/'/g, '&#39;');
     }
 
+    function safeExternalUrl(raw) {
+      const clean = String(raw || '').trim();
+      return /^https?:\/\//i.test(clean) ? clean : APP_CONFIG.fallbackUrl;
+    }
+
     function buildShortLink(code) {
-      return `${normalizeBaseUrl(state.settings.baseUrl)}?c=${encodeURIComponent(String(code || '').trim())}`;
+      const base = APP_CONFIG.baseUrl.endsWith('/') ? APP_CONFIG.baseUrl : APP_CONFIG.baseUrl + '/';
+      return `${base}?c=${encodeURIComponent(String(code || '').trim())}`;
     }
 
     function showToast(message, type = 'info') {
@@ -1011,7 +983,7 @@
         el.style.opacity = '0';
         el.style.transform = 'translateY(6px)';
         setTimeout(() => el.remove(), 220);
-      }, 3400);
+      }, 3600);
     }
 
     // คัดลอกลงคลิปบอร์ดแบบปลอดภัยในทุกสภาพแวดล้อม (รองรับ iFrame)
@@ -1058,9 +1030,7 @@
     function getContrastRatio(hex1, hex2) {
       const l1 = getLuminance(hex1);
       const l2 = getLuminance(hex2);
-      const lighter = Math.max(l1, l2);
-      const darker = Math.min(l1, l2);
-      return (lighter + 0.05) / (darker + 0.05);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     }
 
     function updateContrastIndicator() {
@@ -1074,13 +1044,13 @@
 
       if (minRatio < 2.8) {
         box.className = 'mt-3 flex items-center gap-2 rounded-lg bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-700 dark:bg-rose-500/15 dark:text-rose-300';
-        text.innerHTML = `ความคมชัดต่ำ (${minRatio.toFixed(1)}:1) — กล้องมือถืออาจสแกนไม่ติด แนะนำให้ใช้สีจุดเข้มบนพื้นหลังอ่อน`;
+        text.textContent = `ความคมชัดต่ำ (${minRatio.toFixed(1)}:1) — กล้องมือถืออาจสแกนไม่ติด แนะนำใช้สีจุดเข้มบนพื้นหลังอ่อน`;
       } else if (minRatio < 4.5) {
         box.className = 'mt-3 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300';
-        text.innerHTML = `ความคมชัดปานกลาง (${minRatio.toFixed(1)}:1) — ควรทดลองสแกนก่อนนำไปพิมพ์จริง`;
+        text.textContent = `ความคมชัดปานกลาง (${minRatio.toFixed(1)}:1) — ควรทดลองสแกนก่อนนำไปพิมพ์จริง`;
       } else {
         box.className = 'mt-3 flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300';
-        text.innerHTML = `ความคมชัดดีเยี่ยม (${minRatio.toFixed(1)}:1) — สแกนติดง่ายบนทุกอุปกรณ์`;
+        text.textContent = `ความคมชัดดีเยี่ยม (${minRatio.toFixed(1)}:1) — สแกนติดง่ายบนทุกอุปกรณ์`;
       }
     }
 
@@ -1213,7 +1183,7 @@
         width: sizePx,
         height: sizePx,
         type: renderType,
-        data: o.data || state.settings.baseUrl,
+        data: o.data || APP_CONFIG.fallbackUrl,
         margin: Math.round((o.margin / 260) * sizePx),
         qrOptions: { errorCorrectionLevel: o.ecc },
         image: o.logoUrl || undefined,
@@ -1316,7 +1286,6 @@
           return;
         }
 
-        // สร้างกรอบการ์ดลงบน offscreen canvas ความละเอียดสูง
         const rawBlob = await exportQr.getRawData('png');
         const bitmapUrl = URL.createObjectURL(rawBlob);
         const qrImg = new Image();
@@ -1337,7 +1306,6 @@
         out.height = canvasH;
         const ctx = out.getContext('2d');
 
-        // วาดพื้นหลังการ์ดมุมมน
         const radius = Math.round(resolution * 0.055);
         drawRoundedRect(ctx, 4, 4, canvasW - 8, canvasH - 8, radius);
         ctx.fillStyle = state.qrOptions.bgColor;
@@ -1346,7 +1314,6 @@
         ctx.strokeStyle = state.qrOptions.frame === 'campaign' ? '#4f46e5' : '#e2e8f0';
         ctx.stroke();
 
-        // ป้ายหัวสำหรับกรอบ Campaign
         if (state.qrOptions.frame === 'campaign') {
           const badgeW = Math.round(resolution * 0.34);
           const badgeH = Math.round(resolution * 0.062);
@@ -1362,11 +1329,9 @@
           ctx.fillText('EDUCATION CRA', canvasW / 2, badgeY + badgeH / 2 + 1);
         }
 
-        // วาดตัว QR Code
         ctx.drawImage(qrImg, pad, topSpace, resolution, resolution);
         URL.revokeObjectURL(bitmapUrl);
 
-        // วาดข้อความด้านล่าง
         const isDarkBg = getLuminance(state.qrOptions.bgColor) < 0.35;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -1411,7 +1376,7 @@
     }
 
     // =========================================================================
-    // 5. GOOGLE SHEETS API & DEMO STORAGE
+    // 5. SECURE GOOGLE APPS SCRIPT API CLIENT
     // =========================================================================
     function showSyncBanner(show, title = '', desc = '') {
       const banner = document.getElementById('syncBanner');
@@ -1426,26 +1391,95 @@
       banner.classList.add('flex');
     }
 
-    function updateModeUI() {
-      const isLive = state.settings.mode === 'live';
-      const btn = document.getElementById('openSettingsBtn');
-      const dot = document.getElementById('modeDot');
-      const label = document.getElementById('modeLabel');
-      const saveText = document.getElementById('saveLinkBtnText');
+    function updateStatusUI() {
+      const pill = document.getElementById('connectionStatusPill');
+      const dot = document.getElementById('statusDot');
+      const label = document.getElementById('statusLabel');
+      const authBtn = document.getElementById('adminAuthBtn');
+      const authLabel = document.getElementById('adminAuthLabel');
+      const lockNotice = document.getElementById('createLockNotice');
+      const linksLockedCard = document.getElementById('linksLockedCard');
+      const linksDashboardContent = document.getElementById('linksDashboardContent');
 
-      if (isLive) {
-        btn.className = 'flex min-h-[36px] items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:opacity-90 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300';
+      const isLockedOut = state.authRequired && !state.sessionToken;
+
+      if (state.connectionStatus === 'online') {
+        pill.className = 'flex min-h-[36px] items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100/70 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300';
         dot.className = 'h-2 w-2 rounded-full bg-emerald-500';
-        label.textContent = 'Sheets จริง';
-        saveText.textContent = 'บันทึกลิงก์ย่อ & สร้าง QR';
+        label.textContent = 'เชื่อมต่อแล้ว';
+      } else if (state.connectionStatus === 'locked') {
+        pill.className = 'flex min-h-[36px] items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100/70 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300';
+        dot.className = 'h-2 w-2 rounded-full bg-indigo-500';
+        label.textContent = 'ป้องกันด้วยรหัส';
+      } else if (state.connectionStatus === 'offline') {
+        pill.className = 'flex min-h-[36px] items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100/70 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300';
+        dot.className = 'h-2 w-2 rounded-full bg-rose-500';
+        label.textContent = 'เชื่อมต่อไม่ได้';
       } else {
-        btn.className = 'flex min-h-[36px] items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:opacity-90 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300';
-        dot.className = 'h-2 w-2 rounded-full bg-amber-500';
-        label.textContent = 'โหมดจำลอง (Demo)';
-        saveText.textContent = 'บันทึกตัวอย่าง (Demo)';
+        pill.className = 'flex min-h-[36px] items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300';
+        dot.className = 'h-2 w-2 animate-pulse rounded-full bg-slate-400';
+        label.textContent = 'กำลังตรวจสอบ...';
       }
 
+      if (state.authRequired) {
+        authBtn.classList.remove('hidden');
+        authBtn.classList.add('flex');
+        authLabel.textContent = state.sessionToken ? 'ออกจากระบบ' : 'เข้าสู่ระบบ';
+      } else {
+        authBtn.classList.add('hidden');
+        authBtn.classList.remove('flex');
+      }
+
+      lockNotice.classList.toggle('hidden', !isLockedOut);
+      lockNotice.classList.toggle('flex', isLockedOut);
+
+      linksLockedCard.classList.toggle('hidden', !isLockedOut);
+      linksLockedCard.classList.toggle('flex', isLockedOut);
+      linksDashboardContent.classList.toggle('hidden', isLockedOut);
       updateLiveSlugPreview();
+    }
+
+    async function parseGasResponse(res) {
+      if (!res.ok) {
+        throw new Error(`เซิร์ฟเวอร์ตอบกลับผิดพลาด (HTTP ${res.status})`);
+      }
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        if (/accounts\.google\.com|ServiceLogin/i.test(text)) {
+          throw new Error('สิทธิ์ Web App ใน Apps Script ยังไม่ได้ตั้งเป็น Anyone (ทุกคน)');
+        }
+        if (/กำลังนำคุณไปยังหน้าปลายทาง|window\.location\.replace/i.test(text)) {
+          throw new Error('ยังไม่ได้สร้าง New version หลังอัปเดต Code.gs');
+        }
+        throw new Error('คำตอบจากระบบไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง');
+      }
+    }
+
+    async function callGasPost(payload) {
+      const body = { ...payload };
+      if (state.sessionToken) {
+        body.sessionToken = state.sessionToken;
+      }
+      const res = await fetch(APP_CONFIG.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body),
+        redirect: 'follow',
+      });
+      const data = await parseGasResponse(res);
+      // หากเซสชันหมดอายุฝั่งเซิร์ฟเวอร์ ให้ล้างโทเคนและอัปเดตหน้าจอล็อกอิน
+      if (data && data.authRequired && data.success === false && payload.action !== 'login') {
+        saveSessionToken('');
+        state.authRequired = true;
+        state.links = [];
+        state.hasLoadedLinks = false;
+        state.connectionStatus = 'locked';
+        updateStatusUI();
+        renderLinksDashboard();
+      }
+      return data;
     }
 
     async function fetchLinks({ silent = false } = {}) {
@@ -1454,29 +1488,28 @@
       state.isLoadingLinks = true;
 
       try {
-        if (state.settings.mode === 'demo') {
-          if (state.links.length === 0) {
-            state.links = SAMPLE_DEMO_LINKS.map((l) => ({ ...l, shortLink: buildShortLink(l.code) }));
-          }
+        // ใช้ POST เพื่อไม่ให้ sessionToken ไปปรากฏใน URL Query String หรือ Browser Logs
+        const data = await callGasPost({ action: 'list' });
+
+        if (data && data.authRequired && data.success === false) {
+          state.authRequired = true;
+          state.connectionStatus = 'locked';
+          state.links = [];
+          state.hasLoadedLinks = false;
           showSyncBanner(false);
+          updateStatusUI();
           renderLinksDashboard();
-          if (!silent) showToast('รีเฟรชข้อมูลจำลองแล้ว', 'info');
           return;
         }
 
-        const sep = state.settings.gasUrl.includes('?') ? '&' : '?';
-        const res = await fetch(`${state.settings.gasUrl}${sep}action=list&_t=${Date.now()}`, {
-          method: 'GET',
-          redirect: 'follow',
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-
         if (!data || data.success === false) {
-          throw new Error((data && data.message) || 'Apps Script ไม่ได้ส่งข้อมูล JSON กลับมา');
+          throw new Error((data && data.message) || 'ไม่สามารถดึงรายการลิงก์ได้');
         }
 
-        const list = Array.isArray(data) ? data : (data.links || []);
+        state.authRequired = Boolean(data.authRequired);
+        state.connectionStatus = 'online';
+
+        const list = Array.isArray(data.links) ? data.links : [];
         state.links = list.map((item) => ({
           code: String(item.code || ''),
           url: String(item.url || ''),
@@ -1486,45 +1519,41 @@
           createdDate: String(item.createdDate || ''),
           shortLink: item.shortLink || buildShortLink(item.code),
         }));
+        state.hasLoadedLinks = true;
 
         showSyncBanner(false);
+        updateStatusUI();
         renderLinksDashboard();
-        if (!silent) showToast(`ซิงก์ข้อมูลจาก Google Sheets สำเร็จ (${state.links.length} ลิงก์)`, 'success');
+        if (!silent) showToast(`ซิงก์ข้อมูลล่าสุดสำเร็จ (${state.links.length} ลิงก์)`, 'success');
       } catch (err) {
-        if (state.links.length === 0) {
-          state.links = SAMPLE_DEMO_LINKS.map((l) => ({ ...l, shortLink: buildShortLink(l.code) }));
-          renderLinksDashboard();
-        }
-        showSyncBanner(
-          true,
-          'ยังไม่สามารถดึงข้อมูลสดจาก Google Sheets ได้',
-          'ตรวจสอบว่าคุณได้อัปเดต Code.gs เวอร์ชันล่าสุดและกด Deploy > New deployment (สิทธิ์ Anyone) แล้ว หรือลองกดสลับเป็นโหมดจำลองในปุ่มตั้งค่าด้านบน'
-        );
-        if (!silent) showToast('เชื่อมต่อ Apps Script ไม่สำเร็จ: ' + (err.message || ''), 'error');
+        state.connectionStatus = 'offline';
+        updateStatusUI();
+
+        const isNetworkBlock = /Failed to fetch|NetworkError|Load failed/i.test(String(err.message || err));
+        const desc = isNetworkBlock
+          ? 'ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต หรือเปิดใช้งานจากหน้าเว็บจริง educationcra.github.io (คุณยังสร้างและดาวน์โหลด QR Code ได้ตามปกติ)'
+          : String(err.message || 'ไม่สามารถดึงข้อมูลล่าสุดจากเซิร์ฟเวอร์ได้');
+
+        showSyncBanner(true, 'ยังไม่สามารถเชื่อมต่อฐานข้อมูลลิงก์ได้', desc);
+        renderLinksDashboard();
+        if (!silent) showToast(desc, 'error');
       } finally {
         state.isLoadingLinks = false;
         spinner?.classList.remove('animate-spin');
       }
     }
 
-    async function callGasPost(payload) {
-      const body = { ...payload };
-      if (state.settings.apiToken) body.token = state.settings.apiToken;
-      const res = await fetch(state.settings.gasUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(body),
-        redirect: 'follow',
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
+    function openAdminLoginModal() {
+      document.getElementById('adminPasswordInput').value = '';
+      document.getElementById('loginErrorMsg').classList.add('hidden');
+      openModal('adminLoginModal');
+      setTimeout(() => document.getElementById('adminPasswordInput').focus(), 80);
     }
 
     // =========================================================================
     // 6. RENDER FUNCTIONS
     // =========================================================================
     function renderSelectorControls() {
-      // Dot styles
       document.getElementById('dotStylesGrid').innerHTML = DOT_STYLES.map((d) => `
         <button type="button" data-dot-style="${d.id}" class="flex flex-col items-center justify-center gap-1 rounded-xl border p-2 text-[11px] font-semibold transition ${
           state.qrOptions.dotStyle === d.id
@@ -1536,7 +1565,6 @@
         </button>
       `).join('');
 
-      // Corner square
       document.getElementById('cornerSquareGrid').innerHTML = CORNER_SQUARES.map((c) => `
         <button type="button" data-corner-sq="${c.id}" class="rounded-xl border px-2 py-2 text-[11px] font-semibold transition ${
           state.qrOptions.cornerSquare === c.id
@@ -1545,7 +1573,6 @@
         }">${c.label}</button>
       `).join('');
 
-      // Corner dot
       document.getElementById('cornerDotGrid').innerHTML = CORNER_DOTS.map((c) => `
         <button type="button" data-corner-dot="${c.id}" class="rounded-xl border px-2 py-2 text-[11px] font-semibold transition ${
           state.qrOptions.cornerDot === c.id
@@ -1554,7 +1581,6 @@
         }">${c.label}</button>
       `).join('');
 
-      // Color presets
       document.getElementById('colorPresetsGrid').innerHTML = COLOR_PRESETS.map((p, idx) => `
         <button type="button" data-color-preset="${idx}" class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-left text-xs font-semibold text-slate-700 transition hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200">
           <span class="h-5 w-5 shrink-0 rounded-md border border-black/10" style="background:${p.grad ? `linear-gradient(135deg, ${p.c1}, ${p.c2})` : p.c1};"></span>
@@ -1562,7 +1588,6 @@
         </button>
       `).join('');
 
-      // Frame options
       document.getElementById('frameStylesGrid').innerHTML = FRAME_OPTIONS.map((f) => `
         <button type="button" data-frame="${f.id}" class="rounded-xl border p-2.5 text-center transition ${
           state.qrOptions.frame === f.id
@@ -1576,7 +1601,6 @@
 
       document.getElementById('frameCaptionWrapper').classList.toggle('hidden', state.qrOptions.frame === 'none');
 
-      // Preset Logos (CRA Brand & EducationCRA Brand พร้อม fallback กรณีโหลดรูปไม่ได้)
       document.getElementById('presetLogosGrid').innerHTML = PRESET_LOGOS.map((l) => `
         <button type="button" data-preset-logo="${l.id}" class="preset-logo-btn flex items-center gap-3 rounded-xl border p-2.5 text-left transition ${
           state.activeLogoId === l.id
@@ -1597,13 +1621,15 @@
     }
 
     function renderLinksDashboard() {
+      const countText = state.hasLoadedLinks ? String(state.links.length) : (state.authRequired && !state.sessionToken ? '🔒' : '—');
+      document.getElementById('navLinksCount').textContent = countText;
+      document.getElementById('navLinksCountMobile').textContent = countText;
+
       const totalLinks = state.links.length;
       const activeLinks = state.links.filter((l) => l.status === 'Active').length;
       const totalClicks = state.links.reduce((acc, l) => acc + (Number(l.clicks) || 0), 0);
       const topLink = [...state.links].sort((a, b) => (b.clicks || 0) - (a.clicks || 0))[0];
 
-      document.getElementById('navLinksCount').textContent = totalLinks;
-      document.getElementById('navLinksCountMobile').textContent = totalLinks;
       document.getElementById('kpiTotalLinks').textContent = totalLinks.toLocaleString();
       document.getElementById('kpiActiveLinks').textContent = activeLinks.toLocaleString();
       document.getElementById('kpiTotalClicks').textContent = totalClicks.toLocaleString();
@@ -1641,6 +1667,13 @@
         mobileList.innerHTML = '';
         empty.classList.remove('hidden');
         empty.classList.add('flex');
+        if (state.connectionStatus === 'offline') {
+          document.getElementById('emptyStateTitle').textContent = 'ยังไม่ได้โหลดข้อมูลจากฐานข้อมูล';
+          document.getElementById('emptyStateDesc').textContent = 'กดปุ่ม “รีเฟรช” เมื่อเชื่อมต่ออินเทอร์เน็ตหรือเซิร์ฟเวอร์พร้อมใช้งาน';
+        } else {
+          document.getElementById('emptyStateTitle').textContent = 'ไม่พบรายการลิงก์ย่อ';
+          document.getElementById('emptyStateDesc').textContent = 'ลองเปลี่ยนคำค้นหาหรือสร้างลิงก์ใหม่ในแท็บ “สร้างลิงก์ & QR”';
+        }
         return;
       }
 
@@ -1652,6 +1685,7 @@
         const isActive = item.status === 'Active';
         const safeShort = escapeHtml(item.shortLink);
         const safeCode = escapeHtml(item.code);
+        const safeUrl = escapeHtml(safeExternalUrl(item.url));
         return `
           <tr class="transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
             <td class="px-5 py-3.5">
@@ -1662,7 +1696,7 @@
               </div>
             </td>
             <td class="max-w-[220px] px-5 py-3.5">
-              <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="block truncate font-mono text-xs text-slate-600 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400" title="${escapeHtml(item.url)}">${escapeHtml(item.url)}</a>
+              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="block truncate font-mono text-xs text-slate-600 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400" title="${safeUrl}">${escapeHtml(item.url)}</a>
             </td>
             <td class="px-5 py-3.5">
               <div class="w-24">
@@ -1686,7 +1720,7 @@
             <td class="whitespace-nowrap px-5 py-3.5 text-right">
               <div class="inline-flex items-center gap-1">
                 <button type="button" data-load-qr="${safeCode}" class="rounded-lg bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300" title="โหลดเข้า QR Studio">QR</button>
-                <button type="button" data-sim-code="${safeCode}" class="rounded-lg border border-slate-200 px-2 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800" title="จำลองสแกน">ทดสอบ</button>
+                <button type="button" data-sim-code="${safeCode}" class="rounded-lg border border-slate-200 px-2 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800" title="ดูปลายทาง">ทดสอบ</button>
                 <button type="button" data-edit-code="${safeCode}" class="rounded-lg border border-slate-200 px-2 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800" title="แก้ไข">แก้ไข</button>
                 <button type="button" data-delete-code="${safeCode}" class="rounded-lg border border-rose-200 px-2 py-1.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-500/10" title="ลบ">ลบ</button>
               </div>
@@ -1728,8 +1762,9 @@
 
     function updateLiveSlugPreview() {
       const val = document.getElementById('shortCodeInput').value.trim();
-      const preview = document.getElementById('liveShortLinkPreview');
-      preview.textContent = val ? buildShortLink(val) : `${normalizeBaseUrl(state.settings.baseUrl)}?c=รหัสของคุณ`;
+      document.getElementById('liveShortLinkPreview').textContent = val
+        ? buildShortLink(val)
+        : `${APP_CONFIG.baseUrl}?c=รหัสของคุณ`;
     }
 
     function switchView(viewName) {
@@ -1782,9 +1817,10 @@
     }
 
     function openRedirectSimulator(shortUrl, destUrl) {
+      const safeDest = safeExternalUrl(destUrl);
       document.getElementById('simShortUrl').textContent = shortUrl;
-      document.getElementById('simDestUrl').textContent = destUrl;
-      document.getElementById('simOpenLinkBtn').href = /^https?:\/\//i.test(destUrl) ? destUrl : DEFAULT_CONFIG.fallbackUrl;
+      document.getElementById('simDestUrl').textContent = safeDest;
+      document.getElementById('simOpenLinkBtn').href = safeDest;
       openModal('testRedirectModal');
     }
 
@@ -1793,7 +1829,12 @@
         showToast('ไม่มีข้อมูลให้ส่งออก', 'info');
         return;
       }
-      const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      // ป้องกัน CSV Formula Injection เมื่อเปิดใน Excel/Sheets
+      const csvCell = (v) => {
+        let s = String(v ?? '');
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return `"${s.replace(/"/g, '""')}"`;
+      };
       const headers = ['Short Code', 'Original URL', 'Title / Campaign', 'Click Count', 'Status', 'Created Date', 'Short Link'];
       const rows = state.links.map((l) => [l.code, l.url, l.title, l.clicks, l.status, l.createdDate, l.shortLink].map(csvCell).join(','));
       const csvContent = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r\n');
@@ -1838,37 +1879,102 @@
     // 8. EVENT BINDINGS & STARTUP
     // =========================================================================
     function bindEvents() {
-      // Theme toggle
       document.getElementById('themeToggleBtn').addEventListener('click', () => {
         applyTheme(!document.documentElement.classList.contains('dark'));
       });
 
-      // Navigation tabs (Desktop + Mobile)
+      document.getElementById('connectionStatusPill').addEventListener('click', () => {
+        fetchLinks({ silent: false });
+      });
+
+      // ปุ่มเข้าสู่ระบบ / ออกจากระบบผู้ดูแล
+      document.getElementById('adminAuthBtn').addEventListener('click', async () => {
+        if (state.sessionToken) {
+          const oldToken = state.sessionToken;
+          saveSessionToken('');
+          state.links = [];
+          state.hasLoadedLinks = false;
+          state.connectionStatus = 'locked';
+          updateStatusUI();
+          renderLinksDashboard();
+          try {
+            await fetch(APP_CONFIG.gasUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'logout', sessionToken: oldToken }),
+              redirect: 'follow',
+            });
+          } catch (e) {
+            // ล้างโทเคนฝั่งเบราว์เซอร์ไปแล้ว
+          }
+          showToast('ออกจากระบบผู้ดูแลแล้ว', 'info');
+        } else {
+          openAdminLoginModal();
+        }
+      });
+
+      document.getElementById('openLoginFromCreateBtn').addEventListener('click', openAdminLoginModal);
+      document.getElementById('openLoginFromLinksBtn').addEventListener('click', openAdminLoginModal);
+
+      document.getElementById('togglePasswordVisBtn').addEventListener('click', () => {
+        const input = document.getElementById('adminPasswordInput');
+        input.type = input.type === 'password' ? 'text' : 'password';
+      });
+
+      // ส่งฟอร์มล็อกอินผู้ดูแล (POST body ไม่ส่งผ่าน URL)
+      document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const password = document.getElementById('adminPasswordInput').value;
+        const errEl = document.getElementById('loginErrorMsg');
+        const btn = document.getElementById('loginSubmitBtn');
+        const btnText = document.getElementById('loginSubmitText');
+
+        errEl.classList.add('hidden');
+        btn.disabled = true;
+        btnText.textContent = 'กำลังตรวจสอบ...';
+
+        try {
+          const data = await callGasPost({ action: 'login', password });
+          if (!data || !data.success) {
+            errEl.textContent = (data && data.message) || 'รหัสผ่านไม่ถูกต้อง';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          saveSessionToken(data.sessionToken || '');
+          closeModal('adminLoginModal');
+          showToast('เข้าสู่ระบบผู้ดูแลเรียบร้อยแล้ว', 'success');
+          await fetchLinks({ silent: true });
+        } catch (err) {
+          errEl.textContent = String(err.message || 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+          errEl.classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+          btnText.textContent = 'เข้าสู่ระบบ';
+        }
+      });
+
       document.querySelectorAll('[data-nav]').forEach((btn) => {
         btn.addEventListener('click', () => switchView(btn.dataset.nav));
       });
 
-      // QR sub-tabs
       document.querySelectorAll('.qr-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => switchQrTab(btn.dataset.qrTab));
       });
 
-      // Close modals (buttons, backdrop, Escape)
       document.querySelectorAll('[data-close-modal]').forEach((btn) => {
         btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
       });
-      ['settingsModal', 'editLinkModal', 'deleteConfirmModal', 'testRedirectModal'].forEach((id) => {
+      ['adminLoginModal', 'editLinkModal', 'deleteConfirmModal', 'testRedirectModal'].forEach((id) => {
         document.getElementById(id).addEventListener('click', (e) => {
           if (e.target.id === id) closeModal(id);
         });
       });
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          ['settingsModal', 'editLinkModal', 'deleteConfirmModal', 'testRedirectModal'].forEach(closeModal);
+          ['adminLoginModal', 'editLinkModal', 'deleteConfirmModal', 'testRedirectModal'].forEach(closeModal);
         }
       });
 
-      // Short code slug helpers
       document.getElementById('shortCodeInput').addEventListener('input', updateLiveSlugPreview);
       document.getElementById('generateSlugBtn').addEventListener('click', () => {
         const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -1893,6 +1999,11 @@
       // Create Short Link Submit
       document.getElementById('createLinkForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (state.authRequired && !state.sessionToken) {
+          openAdminLoginModal();
+          return;
+        }
+
         const url = document.getElementById('originalUrlInput').value.trim();
         const code = document.getElementById('shortCodeInput').value.trim();
         const title = document.getElementById('campaignTitleInput').value.trim() || code;
@@ -1901,8 +2012,8 @@
           showToast('URL ปลายทางต้องขึ้นต้นด้วย https:// หรือ http://', 'error');
           return;
         }
-        if (!/^[a-zA-Z0-9_-]{1,64}$/.test(code)) {
-          showToast('Short Code ใช้ได้เฉพาะอังกฤษ ตัวเลข - และ _', 'error');
+        if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(code)) {
+          showToast('Short Code ต้องขึ้นต้นด้วยอังกฤษ/ตัวเลข และใช้ได้เฉพาะ a-z, 0-9, -, _', 'error');
           return;
         }
 
@@ -1913,35 +2024,24 @@
         btnText.textContent = 'กำลังบันทึก...';
 
         try {
-          let shortLink = buildShortLink(code);
-
-          if (state.settings.mode === 'demo') {
-            if (state.links.some((l) => l.code.toLowerCase() === code.toLowerCase())) {
-              showToast(`รหัสย่อ "${code}" มีอยู่แล้วในโหมดจำลอง`, 'error');
-              return;
-            }
-            const today = new Date().toISOString().slice(0, 10);
-            state.links.push({ code, url, title, clicks: 0, status: 'Active', createdDate: today, shortLink });
-            renderLinksDashboard();
-            showToast('บันทึกตัวอย่าง (Demo) สำเร็จ!', 'success');
-          } else {
-            const res = await callGasPost({ action: 'create', code, url, title });
-            if (!res || !res.success) {
-              showToast((res && res.message) || 'ไม่สามารถบันทึกลิงก์ลง Google Sheets ได้', 'error');
-              return;
-            }
-            shortLink = res.shortLink || shortLink;
-            const createdItem = res.link || {
-              code, url, title, clicks: 0, status: 'Active',
-              createdDate: new Date().toISOString().slice(0, 10),
-              shortLink,
-            };
-            state.links.push(createdItem);
-            renderLinksDashboard();
-            showToast('บันทึกลิงก์ย่อลง Google Sheets สำเร็จ!', 'success');
+          const res = await callGasPost({ action: 'create', code, url, title });
+          if (!res || !res.success) {
+            showToast((res && res.message) || 'ไม่สามารถบันทึกลิงก์ได้', 'error');
+            return;
           }
 
-          // โหลดลิงก์ย่อใหม่เข้า QR Preview ทันที
+          const shortLink = res.shortLink || buildShortLink(code);
+          const createdItem = res.link || {
+            code, url, title, clicks: 0, status: 'Active',
+            createdDate: new Date().toISOString().slice(0, 10),
+            shortLink,
+          };
+          state.links.push(createdItem);
+          state.hasLoadedLinks = true;
+          state.connectionStatus = 'online';
+          updateStatusUI();
+          renderLinksDashboard();
+
           state.qrOptions.data = shortLink;
           document.getElementById('qrDataInput').value = shortLink;
           refreshQrPreview();
@@ -1950,8 +2050,9 @@
           const bar = document.getElementById('justCreatedBar');
           bar.classList.remove('hidden');
           bar.classList.add('flex');
+          showToast('บันทึกลิงก์ย่อลง Google Sheets สำเร็จ!', 'success');
         } catch (err) {
-          showToast('เชื่อมต่อ Apps Script ไม่สำเร็จ กรุณาตรวจสอบการตั้งค่าและการ Deploy', 'error');
+          showToast('เชื่อมต่อฐานข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', 'error');
         } finally {
           btn.disabled = false;
           btnText.textContent = prevText;
@@ -1962,7 +2063,6 @@
         copyToClipboard(document.getElementById('justCreatedUrl').textContent, 'ลิงก์ย่อ');
       });
 
-      // QR Content controls
       document.getElementById('qrDataInput').addEventListener('input', (e) => {
         state.qrOptions.data = e.target.value;
         refreshQrPreview();
@@ -1980,7 +2080,6 @@
         refreshQrPreview();
       });
 
-      // Delegated clicks for dot/corner/color/frame selectors
       document.getElementById('dotStylesGrid').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-dot-style]');
         if (!btn) return;
@@ -2059,7 +2158,6 @@
         refreshFramePreview();
       });
 
-      // Quick Reset Studio
       document.getElementById('quickResetBtn').addEventListener('click', () => {
         revokeTempLogo();
         document.getElementById('logoFileInput').value = '';
@@ -2105,7 +2203,6 @@
         showToast('รีเซ็ตดีไซน์เป็นค่าเริ่มต้น (CRA Brand) แล้ว', 'info');
       });
 
-      // Logo Upload (Temporary RAM Blob URL only)
       const dropzone = document.getElementById('logoDropzone');
       const fileInput = document.getElementById('logoFileInput');
       const logoUrlInput = document.getElementById('logoUrlInput');
@@ -2192,7 +2289,6 @@
         refreshQrPreview();
       });
 
-      // Export Resolution & Buttons
       document.getElementById('pngResGroup').addEventListener('click', (e) => {
         const btn = e.target.closest('.res-btn');
         if (!btn) return;
@@ -2215,15 +2311,14 @@
           const c = u.searchParams.get('c');
           if (c) {
             const match = state.links.find((l) => l.code.toLowerCase() === c.toLowerCase());
-            dest = match ? match.url : state.settings.fallbackUrl;
+            dest = match ? match.url : qrUrl;
           }
         } catch (e) {
-          dest = state.settings.fallbackUrl;
+          dest = APP_CONFIG.fallbackUrl;
         }
         openRedirectSimulator(qrUrl, dest);
       });
 
-      // Dashboard Toolbar Events
       document.getElementById('searchLinksInput').addEventListener('input', renderLinksDashboard);
       document.getElementById('statusFilterSelect').addEventListener('change', renderLinksDashboard);
       document.getElementById('sortLinksSelect').addEventListener('change', renderLinksDashboard);
@@ -2231,7 +2326,6 @@
       document.getElementById('retrySyncBtn').addEventListener('click', () => fetchLinks({ silent: false }));
       document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
 
-      // Delegated actions on Links Table & Mobile List
       const handleLinkAction = async (e) => {
         const copyBtn = e.target.closest('[data-copy]');
         if (copyBtn) {
@@ -2266,12 +2360,6 @@
           const code = toggleBtn.dataset.toggleCode;
           const found = state.links.find((l) => l.code === code);
           if (!found) return;
-          if (state.settings.mode === 'demo') {
-            found.status = found.status === 'Active' ? 'Inactive' : 'Active';
-            renderLinksDashboard();
-            showToast(`เปลี่ยนสถานะ "${code}" เป็น ${found.status} แล้ว (Demo)`, 'info');
-            return;
-          }
           try {
             const res = await callGasPost({ action: 'toggle', code });
             if (res && res.success) {
@@ -2282,7 +2370,7 @@
               showToast((res && res.message) || 'เปลี่ยนสถานะไม่สำเร็จ', 'error');
             }
           } catch (err) {
-            showToast('เชื่อมต่อ Apps Script ไม่สำเร็จ', 'error');
+            showToast('เชื่อมต่อฐานข้อมูลไม่สำเร็จ', 'error');
           }
           return;
         }
@@ -2311,7 +2399,6 @@
       document.getElementById('linksTableBody').addEventListener('click', handleLinkAction);
       document.getElementById('linksMobileList').addEventListener('click', handleLinkAction);
 
-      // Edit Link Submit
       document.getElementById('editLinkForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const code = document.getElementById('editCodeHidden').value;
@@ -2327,16 +2414,6 @@
         const found = state.links.find((l) => l.code === code);
         if (!found) return;
 
-        if (state.settings.mode === 'demo') {
-          found.url = url;
-          found.title = title;
-          found.status = status;
-          renderLinksDashboard();
-          closeModal('editLinkModal');
-          showToast(`อัปเดต "${code}" แล้ว (Demo)`, 'success');
-          return;
-        }
-
         try {
           const res = await callGasPost({ action: 'update', code, url, title, status });
           if (res && res.success) {
@@ -2350,24 +2427,13 @@
             showToast((res && res.message) || 'แก้ไขข้อมูลไม่สำเร็จ', 'error');
           }
         } catch (err) {
-          showToast('เชื่อมต่อ Apps Script ไม่สำเร็จ', 'error');
+          showToast('เชื่อมต่อฐานข้อมูลไม่สำเร็จ', 'error');
         }
       });
 
-      // Confirm Delete
       document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
         const code = state.deleteTargetCode;
         if (!code) return;
-
-        if (state.settings.mode === 'demo') {
-          state.links = state.links.filter((l) => l.code !== code);
-          renderLinksDashboard();
-          closeModal('deleteConfirmModal');
-          showToast(`ลบลิงก์ "${code}" แล้ว (Demo)`, 'info');
-          state.deleteTargetCode = null;
-          return;
-        }
-
         try {
           const res = await callGasPost({ action: 'delete', code });
           if (res && res.success) {
@@ -2379,53 +2445,10 @@
             showToast((res && res.message) || 'ลบลิงก์ไม่สำเร็จ', 'error');
           }
         } catch (err) {
-          showToast('เชื่อมต่อ Apps Script ไม่สำเร็จ', 'error');
+          showToast('เชื่อมต่อฐานข้อมูลไม่สำเร็จ', 'error');
         } finally {
           state.deleteTargetCode = null;
         }
-      });
-
-      // Settings Modal Controls
-      let tempMode = state.settings.mode;
-      const syncSettingsModalMode = (m) => {
-        tempMode = m;
-        document.getElementById('modeLiveBtn').className = m === 'live'
-          ? 'rounded-lg bg-white py-2 text-xs font-bold text-emerald-700 shadow-sm dark:bg-slate-800 dark:text-emerald-300'
-          : 'rounded-lg py-2 text-xs font-medium text-slate-600 dark:text-slate-400';
-        document.getElementById('modeDemoBtn').className = m === 'demo'
-          ? 'rounded-lg bg-white py-2 text-xs font-bold text-amber-700 shadow-sm dark:bg-slate-800 dark:text-amber-300'
-          : 'rounded-lg py-2 text-xs font-medium text-slate-600 dark:text-slate-400';
-      };
-
-      document.getElementById('openSettingsBtn').addEventListener('click', () => {
-        syncSettingsModalMode(state.settings.mode);
-        document.getElementById('settingGasUrl').value = state.settings.gasUrl;
-        document.getElementById('settingBaseUrl').value = state.settings.baseUrl;
-        document.getElementById('settingApiToken').value = state.settings.apiToken || '';
-        openModal('settingsModal');
-      });
-      document.getElementById('modeLiveBtn').addEventListener('click', () => syncSettingsModalMode('live'));
-      document.getElementById('modeDemoBtn').addEventListener('click', () => syncSettingsModalMode('demo'));
-      document.getElementById('resetSettingsDefaultBtn').addEventListener('click', () => {
-        syncSettingsModalMode(DEFAULT_CONFIG.defaultMode);
-        document.getElementById('settingGasUrl').value = DEFAULT_CONFIG.gasUrl;
-        document.getElementById('settingBaseUrl').value = DEFAULT_CONFIG.baseUrl;
-        document.getElementById('settingApiToken').value = '';
-      });
-      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
-        const gasUrl = document.getElementById('settingGasUrl').value.trim() || DEFAULT_CONFIG.gasUrl;
-        const baseUrl = normalizeBaseUrl(document.getElementById('settingBaseUrl').value.trim() || DEFAULT_CONFIG.baseUrl);
-        const apiToken = document.getElementById('settingApiToken').value;
-        state.settings = { ...state.settings, mode: tempMode, gasUrl, baseUrl, apiToken };
-        try {
-          localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(state.settings));
-        } catch (e) {
-          // ข้ามหากบันทึกไม่ได้
-        }
-        updateModeUI();
-        closeModal('settingsModal');
-        showToast('บันทึกการตั้งค่าเรียบร้อยแล้ว', 'success');
-        fetchLinks({ silent: true });
       });
 
       // คืนหน่วยความจำรูปชั่วคราวทันทีเมื่อปิดหรือรีเฟรชแท็บ
@@ -2433,19 +2456,18 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      // หากกำลัง Redirect ให้แสดงหน้าจอนำทางและไม่ต้องสร้างแอปหลัก
       if (REDIRECT_SHORT_CODE) {
         document.getElementById('appShell').classList.add('hidden');
         const overlay = document.getElementById('redirectOverlay');
         overlay.classList.remove('hidden');
         overlay.classList.add('flex');
         document.getElementById('redirectCodeBadge').textContent = `?c=${REDIRECT_SHORT_CODE}`;
-        document.getElementById('redirectManualLink').href = window.__REDIRECT_TARGET__ || DEFAULT_CONFIG.fallbackUrl;
+        document.getElementById('redirectManualLink').href = window.__REDIRECT_TARGET__ || APP_CONFIG.fallbackUrl;
         return;
       }
 
       initTheme();
-      updateModeUI();
+      updateStatusUI();
       renderSelectorControls();
       initQrEngine();
       bindEvents();
