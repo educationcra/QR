@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบย่อลิงก์และสร้าง QR Code</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
+  <style>
+    body { font-family: 'Noto Sans Thai', sans-serif; }
+  </style>
+  <script>
+    // 1. วาง Web App URL จาก Google Apps Script ที่นี่
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyrqzgTUUJiuPoO5XsTSrTdhb8GgRqNNdEgN58Ga3ksZt0mQnckjh3dypyM5OW7T4a8/exec";
+
+    // ระบบ Redirect อัตโนมัติเมื่อเปิดลิงก์ที่มี ?c=
+    const urlParams = new URLSearchParams(window.location.search);
+    const shortCode = urlParams.get('c');
+    if (shortCode) {
+      const ua = encodeURIComponent(navigator.userAgent);
+      const ref = encodeURIComponent(document.referrer || 'Direct');
+      window.location.replace(`${GAS_WEB_APP_URL}?c=${encodeURIComponent(shortCode)}&ua=${ua}&ref=${ref}`);
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen py-10 px-4">
+  <!-- แสดงหน้าจอหมุนรอถ้ากำลัง Redirect -->
+  <div id="redirecting" class="hidden fixed inset-0 bg-white flex flex-col items-center justify-center z-50">
+    <div class="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4"></div>
+    <p class="text-slate-600 text-sm">กำลังนำคุณไปยังหน้าปลายทาง...</p>
+  </div>
+
+  <!-- หน้าเว็บหลัก: ย่อลิงก์ + สร้าง QR Code -->
+  <div id="mainApp" class="max-w-4xl mx-auto">
+    <header class="mb-8 text-center">
+      <h1 class="text-2xl md:text-3xl font-bold text-slate-900">ระบบย่อลิงก์ &amp; สร้าง QR Code พร้อมโลโก้</h1>
+      <p class="text-slate-500 text-sm mt-1">ไม่มีโฆษณาคั่น • ลิงก์ไม่หมดอายุ • นับสถิติผ่าน Google Sheets</p>
+    </header>
+
+    <div class="grid md:grid-cols-2 gap-6">
+      <!-- ฝั่งซ้าย: ฟอร์มตั้งค่า -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+        <h2 class="font-semibold text-lg text-slate-800">1. ข้อมูลลิงก์ย่อ</h2>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">URL ปลายทางจริง (Original URL)</label>
+          <input id="originalUrl" type="url" placeholder="https://www.cra.ac.th/..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">รหัสย่อ (Short Code)</label>
+            <input id="shortCodeInput" type="text" placeholder="เช่น megafair2027" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อแคมเปญ/กิจกรรม</label>
+            <input id="titleInput" type="text" placeholder="เช่น โปรโมตงาน Fair" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <button id="saveLinkBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg text-sm transition">
+          บันทึกลิงก์ย่อลง Google Sheets
+        </button>
+        <p id="statusMsg" class="text-xs hidden"></p>
+
+        <hr class="my-4 border-slate-200" />
+
+        <h2 class="font-semibold text-lg text-slate-800">2. ปรับแต่ง QR Code</h2>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">ลิงก์ที่จะฝังใน QR Code (แก้ได้อิสระ)</label>
+          <input id="qrDataInput" type="text" value="https://www.cra.ac.th" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">สีจุด QR Code</label>
+            <input id="qrColor" type="color" value="#0f172a" class="w-full h-10 rounded-lg border border-slate-300 p-1 cursor-pointer" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">รูปแบบจุด</label>
+            <select id="dotStyle" class="w-full h-10 rounded-lg border border-slate-300 px-2 text-sm">
+              <option value="rounded">มุมมน (Rounded)</option>
+              <option value="square">สี่เหลี่ยม (Square)</option>
+              <option value="dots">วงกลม (Dots)</option>
+              <option value="classy">คลาสสิก (Classy)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">อัปโหลดโลโก้ตรงกลาง (PNG/JPG/SVG)</label>
+          <input id="logoInput" type="file" accept="image/*" class="w-full text-sm text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200" />
+        </div>
+      </div>
+
+      <!-- ฝั่งขวา: ตัวอย่าง QR Code และปุ่มดาวน์โหลด -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col items-center justify-between">
+        <div class="w-full text-center">
+          <h2 class="font-semibold text-lg text-slate-800 mb-4">ตัวอย่าง QR Code</h2>
+          <div id="qrCanvas" class="flex justify-center items-center bg-slate-50 rounded-xl p-4 border border-dashed border-slate-300 min-h-[300px]"></div>
+          <p class="text-xs text-slate-400 mt-3">ตั้งค่า Error Correction Level: <strong>H (30%)</strong> อัตโนมัติ เพื่อให้สแกนติดง่ายแม้มีโลโก้ตรงกลาง</p>
+        </div>
+
+        <div class="w-full grid grid-cols-2 gap-3 mt-6">
+          <button id="downloadPng" class="bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg text-sm font-medium transition">
+            ดาวน์โหลด PNG
+          </button>
+          <button id="downloadSvg" class="bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 py-2.5 rounded-lg text-sm font-medium transition">
+            ดาวน์โหลด SVG
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ซ่อนหน้าหลักถ้ากำลัง Redirect
+    if (shortCode) {
+      document.getElementById('mainApp').classList.add('hidden');
+      document.getElementById('redirecting').classList.remove('hidden');
+    }
+
+    const qrCode = new QRCodeStyling({
+      width: 280,
+      height: 280,
+      type: "svg",
+      data: document.getElementById('qrDataInput').value,
+      dotsOptions: { color: "#0f172a", type: "rounded" },
+      backgroundOptions: { color: "#ffffff" },
+      imageOptions: { crossOrigin: "anonymous", margin: 6, imageSize: 0.35 },
+      qrOptions: { errorCorrectionLevel: "H" }
+    });
+
+    qrCode.append(document.getElementById("qrCanvas"));
+
+    const updateQR = () => {
+      qrCode.update({
+        data: document.getElementById('qrDataInput').value || 'https://www.cra.ac.th',
+        dotsOptions: {
+          color: document.getElementById('qrColor').value,
+          type: document.getElementById('dotStyle').value
+        }
+      });
+    };
+
+    document.getElementById('qrDataInput').addEventListener('input', updateQR);
+    document.getElementById('qrColor').addEventListener('input', updateQR);
+    document.getElementById('dotStyle').addEventListener('change', updateQR);
+
+    // อัปโหลดโลโก้
+    document.getElementById('logoInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        qrCode.update({ image: reader.result });
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // ดาวน์โหลด
+    document.getElementById('downloadPng').addEventListener('click', () => {
+      const name = document.getElementById('shortCodeInput').value.trim() || 'qrcode';
+      qrCode.download({ name: name, extension: 'png' });
+    });
+    document.getElementById('downloadSvg').addEventListener('click', () => {
+      const name = document.getElementById('shortCodeInput').value.trim() || 'qrcode';
+      qrCode.download({ name: name, extension: 'svg' });
+    });
+
+    // บันทึกลิงก์ย่อลง Google Sheets
+    document.getElementById('saveLinkBtn').addEventListener('click', async () => {
+      const url = document.getElementById('originalUrl').value.trim();
+      const code = document.getElementById('shortCodeInput').value.trim();
+      const title = document.getElementById('titleInput').value.trim();
+      const msg = document.getElementById('statusMsg');
+
+      if (!url || !code) {
+        msg.textContent = 'กรุณากรอกทั้ง URL ปลายทาง และ Short Code ครับ';
+        msg.className = 'text-xs text-red-600 block';
+        return;
+      }
+
+      msg.textContent = 'กำลังบันทึก...';
+      msg.className = 'text-xs text-slate-500 block';
+
+      try {
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ code, url, title })
+        });
+        const data = await res.json();
+        if (data.success) {
+          msg.textContent = 'บันทึกสำเร็จ! นำลิงก์ย่อไปสร้าง QR Code ทางขวาได้เลย';
+          msg.className = 'text-xs text-emerald-600 block';
+          document.getElementById('qrDataInput').value = data.shortLink;
+          updateQR();
+        } else {
+          msg.textContent = 'ผิดพลาด: ' + data.message;
+          msg.className = 'text-xs text-red-600 block';
+        }
+      } catch (err) {
+        msg.textContent = 'เชื่อมต่อ Apps Script ไม่สำเร็จ กรุณาตรวจสอบ URL และสิทธิ์การ Deploy';
+        msg.className = 'text-xs text-red-600 block';
+      }
+    });
+  </script>
+</body>
+</html>
