@@ -29,13 +29,8 @@
     };
   </script>
 
-  <!-- QR Code Styling Library (พร้อม CDN สำรองอัตโนมัติ) -->
+  <!-- QR Code Styling Library -->
   <script src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
-  <script>
-    if (typeof window.QRCodeStyling === 'undefined') {
-      document.write('<script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.5.0/lib/qr-code-styling.js"><\/script>');
-    }
-  </script>
 
   <!-- ค่าหลักของระบบ (ฝังตายตัวในโค้ด ไม่มีหน้าต่างตั้งค่าให้ผู้ใช้ภายนอกแก้ไขได้) -->
   <script>
@@ -45,15 +40,13 @@
       fallbackUrl: 'https://www.cra.ac.th',
     });
 
-    // รองรับลิงก์รูปแบบเก่า (?c=xxxx) ให้ Redirect ทันทีโดยไม่มีโฆษณาคั่น
+    // ตรวจสอบลิงก์ย่อ (?c=xxxx) แล้วสลับเข้าหน้า Redirect Overlay ทันที
+    // โดยให้หน้าเว็บดึงปลายทางแบบ JSON (credentials: 'omit') เพื่อแก้บั๊ก Google Drive หลายบัญชี
     const INITIAL_PARAMS = new URLSearchParams(window.location.search);
     const REDIRECT_SHORT_CODE = (INITIAL_PARAMS.get('c') || '').trim();
 
     if (REDIRECT_SHORT_CODE && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(REDIRECT_SHORT_CODE)) {
-      const ua = encodeURIComponent(navigator.userAgent || 'Unknown');
-      const ref = encodeURIComponent(document.referrer || 'Direct');
-      window.__REDIRECT_TARGET__ = `${APP_CONFIG.gasUrl}?c=${encodeURIComponent(REDIRECT_SHORT_CODE)}&ua=${ua}&ref=${ref}`;
-      window.location.replace(window.__REDIRECT_TARGET__);
+      document.documentElement.classList.add('is-redirecting');
     }
   </script>
 
@@ -73,7 +66,7 @@
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.65); }
 
-    /* Clean color picker styling (มีเส้นขอบบาง ๆ ให้เห็นสีขาว #ffffff ชัดเจนทุกเบราว์เซอร์) */
+    /* Clean color picker styling (เส้นขอบบาง ๆ ให้เห็นสีขาว #ffffff ชัดเจนทุกเบราว์เซอร์) */
     input[type="color"]::-webkit-color-swatch-wrapper { padding: 1px; }
     input[type="color"]::-webkit-color-swatch { border: 1px solid rgba(15, 23, 42, 0.16); border-radius: 7px; }
     input[type="color"]::-moz-color-swatch { border: 1px solid rgba(15, 23, 42, 0.16); border-radius: 7px; }
@@ -98,19 +91,28 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade-up { animation: fadeUp 0.25s ease-out both; }
+
+    /* ซ่อนหน้า Studio ทันทีเมื่อกำลัง Redirect (?c=...) เพื่อไม่ให้หน้าเว็บแวบ */
+    .is-redirecting #appShell { display: none !important; }
+    .is-redirecting #redirectOverlay { display: flex !important; }
   </style>
 </head>
 
 <body class="h-full bg-slate-50 text-slate-900 antialiased transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
-  <!-- Redirecting Overlay (แสดงเมื่อมีคนสแกนลิงก์รูปแบบเก่า ?c=...) -->
+  <!-- Redirecting Overlay (แสดงเมื่อมีคนสแกนลิงก์ ?c=...) -->
   <div id="redirectOverlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-white px-6 text-center dark:bg-slate-950">
-    <div class="mb-5 h-12 w-12 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-600 dark:border-indigo-900 dark:border-t-indigo-400"></div>
-    <h2 class="text-lg font-bold text-slate-900 dark:text-white">กำลังนำคุณไปยังหน้าปลายทาง...</h2>
+    <div id="redirectSpinner" class="mb-5 h-12 w-12 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-600 dark:border-indigo-900 dark:border-t-indigo-400"></div>
+    <h2 id="redirectTitle" class="text-lg font-bold text-slate-900 dark:text-white">กำลังนำคุณไปยังหน้าปลายทาง...</h2>
     <p id="redirectCodeBadge" class="mt-2 rounded-full bg-indigo-50 px-3 py-1 font-mono text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"></p>
-    <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">ไม่มีโฆษณาคั่น • กำลังส่งต่อผ่านระบบย่อลิงก์ EducationCRA</p>
-    <a id="redirectManualLink" href="https://www.cra.ac.th" rel="noopener noreferrer" class="mt-5 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500">
-      คลิกที่นี่หากไม่เปลี่ยนหน้าอัตโนมัติ
-    </a>
+    <p id="redirectDesc" class="mt-3 max-w-sm text-xs leading-relaxed text-slate-500 dark:text-slate-400">ไม่มีโฆษณาคั่น • กำลังส่งต่อผ่านระบบย่อลิงก์ EducationCRA</p>
+    <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+      <button id="redirectRetryBtn" type="button" class="hidden rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+        ลองอีกครั้ง
+      </button>
+      <a id="redirectManualLink" href="https://www.cra.ac.th" rel="noopener noreferrer" class="hidden rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500">
+        คลิกที่นี่หากไม่เปลี่ยนหน้าอัตโนมัติ
+      </a>
+    </div>
   </div>
 
   <!-- Main App Shell -->
@@ -250,7 +252,7 @@
                         type="text"
                         required
                         pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}"
-                        placeholder="เช่น PhoneBook"
+                        placeholder="เช่น pb"
                         class="min-w-0 flex-1 bg-transparent px-3 py-2.5 font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white"
                       />
                     </div>
@@ -482,7 +484,7 @@
                       <button
                         id="applyLogoUrlBtn"
                         type="button"
-                        class="shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 active:scale-95 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                        class="shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 active:scale-95 disabled:opacity-60 dark:bg-indigo-600 dark:hover:bg-indigo-500"
                       >
                         ใช้ลิงก์ภาพ
                       </button>
@@ -556,7 +558,7 @@
                 </div>
               </div>
 
-              <!-- แจ้งเตือนหากรูปภายนอกติด CORS และสลับมาใช้โลโก้สำรองอัตโนมัติ -->
+              <!-- แจ้งเตือนหากรูปภายนอกติด CORS -->
               <div id="corsFallbackNotice" class="mt-3 hidden items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                 <svg class="mt-0.5 h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                 <span id="corsFallbackNoticeText">เซิร์ฟเวอร์รูปโลโก้ภายนอกจำกัดสิทธิ์ CORS จึงแสดงภาพต้นฉบับผ่านโหมดแสดงผลตัวอย่าง (แนะนำดาวน์โหลดเป็น SVG หรืออัปโหลดไฟล์โลโก้ชั่วคราวในแท็บ “โลโก้กลาง” เพื่อฝังลง PNG)</span>
@@ -744,12 +746,13 @@
               placeholder="กรอกรหัสผ่าน"
               class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-3.5 pr-11 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
-            <button id="togglePasswordVisBtn" type="button" aria-label="แสดงหรือซ่อนรหัสผ่าน" class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <button id="togglePasswordVisBtn" type="button" aria-label="แสดงหรือซ่อนรหัสผ่าน" class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200">
+              <svg id="eyeIconShow" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg id="eyeIconHide" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
             </button>
           </div>
-          <p id="loginErrorMsg" class="mt-1.5 hidden text-xs font-medium text-rose-600 dark:text-rose-400"></p>
         </div>
+        <p id="loginErrorMsg" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"></p>
         <div class="flex justify-end gap-2 pt-1">
           <button data-close-modal="adminLoginModal" type="button" class="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">ยกเลิก</button>
           <button id="loginSubmitBtn" type="submit" class="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60">
@@ -857,7 +860,7 @@
     const STORAGE_KEY_THEME = 'linkqr_studio_theme_v3';
     const SESSION_KEY_AUTH = 'linkqr_admin_session';
 
-    // สร้าง SVG data URL (UTF-8, ไม่ใช้ base64) เป็น Fallback คมชัดกรณีโหลดภาพภายนอก/CORS ไม่ผ่าน
+    // สร้าง SVG data URL (UTF-8) เป็น Fallback กรณีโหลดภาพภายนอกไม่ได้จริง ๆ
     const createSvgLogoDataUrl = (bg, innerSvg) => {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><rect width="128" height="128" rx="30" fill="${bg}"/>${innerSvg}</svg>`;
       return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg).replace(/'/g, '%27')}`;
@@ -950,9 +953,9 @@
       tempLogoObjectUrl: null, // เก็บ Blob URL ชั่วคราวใน RAM เท่านั้น
       activeLogoId: 'cra',
       activeColorPresetId: 'classic-black',
-      resolvedLogoUrl: '',     // URL โลโก้ที่ผ่านการตรวจ CORS/Proxy แล้ว สำหรับวาดลง Canvas
+      resolvedLogoUrl: '',
       logoRenderMode: 'canvas', // 'canvas' | 'overlay' | 'none'
-      overlayLogoUrl: '',       // URL โลโก้ต้นฉบับจริงสำหรับชั้นซ้อนเมื่อติด CORS ทั้งหมด
+      overlayLogoUrl: '',
       overlayLogoDims: { w: 1, h: 1 },
       lastRenderedQrKey: null,
       logoUsedFallback: false,
@@ -980,7 +983,6 @@
 
     let qrCodeInstance = null;
     let logoResolveSeq = 0;
-    // แคชผลการตรวจ CORS เฉพาะใน RAM (หายทันทีเมื่อปิดแท็บ)
     const logoProbeCache = new Map();
 
     // =========================================================================
@@ -1000,17 +1002,11 @@
       return /^https?:\/\//i.test(clean) ? clean : APP_CONFIG.fallbackUrl;
     }
 
-    /**
-     * สร้าง URL รูปแบบ ?c= เช่น https://educationcra.github.io/QR/?c=PhoneBook (ไม่ติดหน้า 404 บน GitHub Pages)
-     */
     function buildShortLink(code) {
       const base = APP_CONFIG.baseUrl.endsWith('/') ? APP_CONFIG.baseUrl : APP_CONFIG.baseUrl + '/';
       return `${base}?c=${encodeURIComponent(String(code || '').trim())}`;
     }
 
-    /**
-     * ดึงรหัสย่อออกจากรูปแบบ ?c=PhoneBook (รองรับพาธ /QR/ หรือ /CRA.QRgen/ เดิม)
-     */
     function extractShortCodeFromUrl(rawUrl) {
       try {
         const u = new URL(rawUrl);
@@ -1018,14 +1014,10 @@
         if (qCode && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(qCode)) {
           return qCode;
         }
-        const hostMatch = /educationcra\.github\.io$/i.test(u.hostname);
-        if (hostMatch) {
+        if (/educationcra\.github\.io$/i.test(u.hostname)) {
           let p = u.pathname || '';
-          if (p.toLowerCase().startsWith('/qr/')) {
-            p = p.slice('/qr/'.length);
-          } else if (p.toLowerCase().startsWith('/cra.qrgen/')) {
-            p = p.slice('/cra.qrgen/'.length);
-          }
+          if (p.toLowerCase().startsWith('/qr/')) p = p.slice('/qr/'.length);
+          else if (p.toLowerCase().startsWith('/cra.qrgen/')) p = p.slice('/cra.qrgen/'.length);
           const slug = p.replace(/^\/+|\/+$/g, '');
           if (slug && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(slug)) {
             return decodeURIComponent(slug);
@@ -1055,7 +1047,6 @@
       }, 3600);
     }
 
-    // คัดลอกลงคลิปบอร์ดแบบปลอดภัยในทุกสภาพแวดล้อม
     function copyToClipboard(text, label = 'ลิงก์') {
       const textarea = document.createElement('textarea');
       textarea.value = text;
@@ -1067,11 +1058,7 @@
       textarea.select();
       try {
         const ok = document.execCommand('copy');
-        if (ok) {
-          showToast(`คัดลอก${label}เรียบร้อยแล้ว`, 'success');
-        } else {
-          showToast('ไม่สามารถคัดลอกได้ กรุณาคัดลอกด้วยตนเอง', 'error');
-        }
+        showToast(ok ? `คัดลอก${label}เรียบร้อยแล้ว` : 'ไม่สามารถคัดลอกได้ กรุณาคัดลอกด้วยตนเอง', ok ? 'success' : 'error');
       } catch (e) {
         showToast('ไม่สามารถคัดลอกได้ กรุณาคัดลอกด้วยตนเอง', 'error');
       } finally {
@@ -1079,7 +1066,6 @@
       }
     }
 
-    // คำนวณ WCAG Luminance & Contrast Ratio
     function normalizeHex(hex, fallback = '#0f172a') {
       const clean = String(hex || '').trim().toLowerCase();
       if (/^#[0-9a-f]{6}$/.test(clean)) return clean;
@@ -1114,7 +1100,6 @@
       });
     }
 
-    // ซิงก์สถานะช่องเลือกสีให้ตรงกับ state.qrOptions และซ่อนสีปลายไล่เฉดเมื่อเป็นโหมดสีเดียว
     function syncColorControlsUI() {
       const o = state.qrOptions;
       const c1 = normalizeHex(o.color1, '#0f172a');
@@ -1135,9 +1120,7 @@
       const bgInput = document.getElementById('bgColorInput');
 
       if (toggle) toggle.checked = useGrad;
-      if (grid) {
-        grid.className = useGrad ? 'grid grid-cols-2 gap-3 sm:grid-cols-3' : 'grid grid-cols-2 gap-3';
-      }
+      if (grid) grid.className = useGrad ? 'grid grid-cols-2 gap-3 sm:grid-cols-3' : 'grid grid-cols-2 gap-3';
       if (c1Label) c1Label.textContent = useGrad ? 'สีเริ่มต้นไล่เฉด' : 'สีหลัก (สีเดียว)';
       if (c1Input) c1Input.value = c1;
       if (c2Input) {
@@ -1202,7 +1185,6 @@
       }
     }
 
-    // ล้างรูปอัปโหลดชั่วคราวออกจากหน่วยความจำ RAM (Blob URL)
     function revokeTempLogo() {
       if (state.tempLogoObjectUrl) {
         try {
@@ -1219,9 +1201,6 @@
       return found ? found.fallback : '';
     }
 
-    /**
-     * สร้างภาพ SVG โปร่งใสตามสัดส่วนจริง เพื่อให้ qr-code-styling เว้นช่องจุดตรงกลางพอดีกับโลโก้
-     */
     function buildTransparentSpacer(w, h) {
       const safeW = Math.max(1, Math.round(w || 100));
       const safeH = Math.max(1, Math.round(h || 100));
@@ -1229,9 +1208,6 @@
       return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
     }
 
-    /**
-     * ทดสอบโหลดภาพแบบ CORS-safe และตรวจว่าอ่านพิกเซลบน Canvas ได้โดยไม่ติด Taint
-     */
     function testCorsImage(url, timeoutMs = 4500) {
       return new Promise((resolve) => {
         let settled = false;
@@ -1267,9 +1243,6 @@
       });
     }
 
-    /**
-     * ทดสอบโหลดภาพปกติ (ไม่บังคับ CORS) เพื่อใช้วางซ้อนรูปต้นฉบับจริงในตัวอย่าง QR
-     */
     function measurePlainImage(url, timeoutMs = 4500) {
       return new Promise((resolve) => {
         let settled = false;
@@ -1292,96 +1265,40 @@
       });
     }
 
-    /**
-     * โหลดโลโก้แบบ 3 ชั้น:
-     * 1) Direct CORS  2) CORS Image Proxy (wsrv.nl)  3) Real Image Overlay (ไม่สลับเป็นไอคอนปลอมถ้ารูปจริงโหลดได้)
-     */
     async function probeLogoForCanvas(url, fallbackUrl) {
       if (!url) {
-        return {
-          mode: 'none',
-          src: '',
-          overlayUrl: '',
-          dims: { w: 1, h: 1 },
-          usedProxy: false,
-          usedFallback: false,
-          exportBlocked: false,
-        };
+        return { mode: 'none', src: '', overlayUrl: '', dims: { w: 1, h: 1 }, usedProxy: false, usedFallback: false, exportBlocked: false };
       }
       if (url.startsWith('blob:') || url.startsWith('data:')) {
-        return {
-          mode: 'canvas',
-          src: url,
-          overlayUrl: '',
-          dims: { w: 1, h: 1 },
-          usedProxy: false,
-          usedFallback: false,
-          exportBlocked: false,
-        };
+        return { mode: 'canvas', src: url, overlayUrl: '', dims: { w: 1, h: 1 }, usedProxy: false, usedFallback: false, exportBlocked: false };
       }
       if (logoProbeCache.has(url)) {
         return logoProbeCache.get(url);
       }
 
-      // ชั้นที่ 1: ลองโหลดตรงแบบ CORS
       const direct = await testCorsImage(url, 4000);
       if (direct.ok) {
-        const res = {
-          mode: 'canvas',
-          src: url,
-          overlayUrl: '',
-          dims: { w: direct.w, h: direct.h },
-          usedProxy: false,
-          usedFallback: false,
-          exportBlocked: false,
-        };
+        const res = { mode: 'canvas', src: url, overlayUrl: '', dims: { w: direct.w, h: direct.h }, usedProxy: false, usedFallback: false, exportBlocked: false };
         logoProbeCache.set(url, res);
         return res;
       }
 
-      // ชั้นที่ 2: ลองผ่าน CORS Proxy (wsrv.nl) เพื่อให้ฝังรูปต้นฉบับลง PNG/SVG ได้สมบูรณ์
       const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(url)}&output=png`;
       const proxied = await testCorsImage(proxyUrl, 6000);
       if (proxied.ok) {
-        const res = {
-          mode: 'canvas',
-          src: proxyUrl,
-          overlayUrl: '',
-          dims: { w: proxied.w, h: proxied.h },
-          usedProxy: true,
-          usedFallback: false,
-          exportBlocked: false,
-        };
+        const res = { mode: 'canvas', src: proxyUrl, overlayUrl: '', dims: { w: proxied.w, h: proxied.h }, usedProxy: true, usedFallback: false, exportBlocked: false };
         logoProbeCache.set(url, res);
         return res;
       }
 
-      // ชั้นที่ 3: แสดงภาพต้นฉบับจริงผ่านชั้นซ้อน (Overlay) หากเบราว์เซอร์โหลดภาพปกติได้
       const plain = await measurePlainImage(url, 4500);
       if (plain.ok) {
-        const res = {
-          mode: 'overlay',
-          src: '',
-          overlayUrl: url,
-          dims: { w: plain.w, h: plain.h },
-          usedProxy: false,
-          usedFallback: false,
-          exportBlocked: true,
-        };
+        const res = { mode: 'overlay', src: '', overlayUrl: url, dims: { w: plain.w, h: plain.h }, usedProxy: false, usedFallback: false, exportBlocked: true };
         logoProbeCache.set(url, res);
         return res;
       }
 
-      // ชั้นสุดท้าย: ใช้ไอคอนสำรองเฉพาะกรณีลิงก์รูปเสียหรือเปิดไม่ได้จริง ๆ
-      const res = {
-        mode: fallbackUrl ? 'canvas' : 'none',
-        src: fallbackUrl || '',
-        overlayUrl: '',
-        dims: { w: 1, h: 1 },
-        usedProxy: false,
-        usedFallback: Boolean(fallbackUrl),
-        exportBlocked: true,
-      };
+      const res = { mode: fallbackUrl ? 'canvas' : 'none', src: fallbackUrl || '', overlayUrl: '', dims: { w: 1, h: 1 }, usedProxy: false, usedFallback: Boolean(fallbackUrl), exportBlocked: true };
       logoProbeCache.set(url, res);
       return res;
     }
@@ -1409,11 +1326,8 @@
 
       let drawW = maxBoxPx;
       let drawH = maxBoxPx;
-      if (aspect > 1) {
-        drawH = Math.max(20, Math.round(maxBoxPx / aspect));
-      } else if (aspect < 1) {
-        drawW = Math.max(20, Math.round(maxBoxPx * aspect));
-      }
+      if (aspect > 1) drawH = Math.max(20, Math.round(maxBoxPx / aspect));
+      else if (aspect < 1) drawW = Math.max(20, Math.round(maxBoxPx * aspect));
 
       const pad = o.hideBgDots ? o.logoMargin : 0;
       box.style.width = `${(((drawW + pad * 2) / 260) * 100).toFixed(2)}%`;
@@ -1495,39 +1409,52 @@
 
     async function applyLogoUrlFromInput() {
       const input = document.getElementById('logoUrlInput');
+      const applyBtn = document.getElementById('applyLogoUrlBtn');
       const url = (input?.value || '').trim();
       if (!url || !/^https?:\/\//i.test(url)) {
         showToast('กรุณาวางลิงก์รูปภาพที่ขึ้นต้นด้วย https:// หรือ http://', 'error');
         return;
       }
 
-      logoProbeCache.delete(url);
-      const res = await probeLogoForCanvas(url, '');
-      if (res.mode === 'none' || res.usedFallback) {
-        showToast('ไม่สามารถโหลดรูปภาพจากลิงก์นี้ได้ กรุณาตรวจสอบ URL หรือใช้อัปโหลดชั่วคราวแทน', 'error');
-        return;
+      if (applyBtn) {
+        applyBtn.disabled = true;
+        applyBtn.textContent = 'กำลังโหลด...';
       }
 
-      revokeTempLogo();
-      const fileInput = document.getElementById('logoFileInput');
-      if (fileInput) fileInput.value = '';
-      state.qrOptions.logoUrl = url;
-      state.activeLogoId = 'url';
-      state.logoRenderMode = res.mode;
-      state.resolvedLogoUrl = res.src;
-      state.overlayLogoUrl = res.overlayUrl;
-      state.overlayLogoDims = res.dims;
-      state.logoUsedProxy = res.usedProxy;
-      state.logoUsedFallback = false;
-      state.logoExportBlockedByCors = res.exportBlocked;
-      renderSelectorControls();
-      renderQrNow();
-      showToast(
-        res.exportBlocked
-          ? 'แสดงภาพจริงในตัวอย่างแล้ว (เว็บต้นทางติด CORS หากส่งออก PNG แนะนำใช้อัปโหลดชั่วคราว)'
-          : 'นำลิงก์รูปภาพมาใส่ตรงกลาง QR เรียบร้อยแล้ว',
-        res.exportBlocked ? 'info' : 'success'
-      );
+      try {
+        logoProbeCache.delete(url);
+        const res = await probeLogoForCanvas(url, '');
+        if (res.mode === 'none' || res.usedFallback) {
+          showToast('ไม่สามารถโหลดรูปภาพจากลิงก์นี้ได้ กรุณาตรวจสอบ URL หรือใช้อัปโหลดชั่วคราวแทน', 'error');
+          return;
+        }
+
+        revokeTempLogo();
+        const fileInput = document.getElementById('logoFileInput');
+        if (fileInput) fileInput.value = '';
+        state.qrOptions.logoUrl = url;
+        state.activeLogoId = 'url';
+        state.logoRenderMode = res.mode;
+        state.resolvedLogoUrl = res.src;
+        state.overlayLogoUrl = res.overlayUrl;
+        state.overlayLogoDims = res.dims;
+        state.logoUsedProxy = res.usedProxy;
+        state.logoUsedFallback = false;
+        state.logoExportBlockedByCors = res.exportBlocked;
+        renderSelectorControls();
+        renderQrNow();
+        showToast(
+          res.exportBlocked
+            ? 'แสดงภาพจริงในตัวอย่างแล้ว (เว็บต้นทางติด CORS หากส่งออก PNG แนะนำใช้อัปโหลดชั่วคราว)'
+            : 'นำลิงก์รูปภาพมาใส่ตรงกลาง QR เรียบร้อยแล้ว',
+          res.exportBlocked ? 'info' : 'success'
+        );
+      } finally {
+        if (applyBtn) {
+          applyBtn.disabled = false;
+          applyBtn.textContent = 'ใช้ลิงก์ภาพ';
+        }
+      }
     }
 
     function drawRoundedRect(ctx, x, y, width, height, radius) {
@@ -1542,7 +1469,7 @@
     }
 
     // =========================================================================
-    // 4. QR CODE ENGINE & EXPORTS (แก้ปัญหา Canvas สีขาวว่างเปล่าถาวร)
+    // 4. QR CODE ENGINE & EXPORTS
     // =========================================================================
     function buildQrConfig(sizePx = 260, renderType = 'canvas', overrideLogoUrl = undefined) {
       const o = state.qrOptions;
@@ -1596,9 +1523,6 @@
       return config;
     }
 
-    /**
-     * วาด QR ลงพื้นที่ตัวอย่างทันที (วาดความละเอียดระดับ Retina High-DPI ให้คมกริบทุกหน้าจอ)
-     */
     function getPreviewRenderSize() {
       const dpr = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 2)));
       return 260 * dpr;
@@ -1614,13 +1538,9 @@
       }
 
       const previewPx = getPreviewRenderSize();
-
-      // ถ้าเป็นโหมด Overlay ให้ส่งภาพโปร่งใสตามสัดส่วนจริงเพื่อให้ hideBackgroundDots เว้นช่องตรงกลางพอดี
       const effectiveCanvasLogo = state.logoRenderMode === 'overlay'
         ? (state.qrOptions.hideBgDots ? buildTransparentSpacer(state.overlayLogoDims.w, state.overlayLogoDims.h) : '')
         : (state.resolvedLogoUrl || '');
-
-      // รวมสถานะ useGradient และความละเอียด Retina ในคีย์ เพื่อสร้าง Instance ใหม่เมื่อสลับโหมดสีเดียว ↔ ไล่เฉด
       const renderKey = `${effectiveCanvasLogo}||${Boolean(state.qrOptions.useGradient)}||${previewPx}`;
 
       try {
@@ -1660,16 +1580,11 @@
       }
     }
 
-    /**
-     * ตรวจสอบโลโก้ (Direct CORS -> Proxy -> Real Image Overlay -> Fallback)
-     * โดยแสดงรูปโลโก้ต้นฉบับจริงทันทีระหว่างตรวจสอบ เพื่อไม่ให้แวบเป็นไอคอนสำรองสีน้ำเงิน
-     */
     async function syncAndRefreshQr() {
       const requestedUrl = state.qrOptions.logoUrl || '';
       const fallbackUrl = getCurrentPresetFallback();
       const seq = ++logoResolveSeq;
 
-      // กรณีไม่มีโลโก้
       if (!requestedUrl) {
         state.logoRenderMode = 'none';
         state.resolvedLogoUrl = '';
@@ -1681,7 +1596,6 @@
         return;
       }
 
-      // กรณีรูปอัปโหลดชั่วคราว (blob:) หรือ data: URL ในเครื่อง
       if (requestedUrl.startsWith('blob:') || requestedUrl.startsWith('data:')) {
         state.logoRenderMode = 'canvas';
         state.resolvedLogoUrl = requestedUrl;
@@ -1693,7 +1607,6 @@
         return;
       }
 
-      // ถ้ามีผลตรวจในแคช RAM แล้วให้วาดทันที
       if (logoProbeCache.has(requestedUrl)) {
         const cached = logoProbeCache.get(requestedUrl);
         state.logoRenderMode = cached.mode;
@@ -1707,7 +1620,6 @@
         return;
       }
 
-      // ระหว่างตรวจสอบ CORS/Proxy ให้แสดงรูปต้นฉบับจริงผ่านโหมด Overlay ทันที
       state.logoRenderMode = 'overlay';
       state.resolvedLogoUrl = '';
       state.overlayLogoUrl = requestedUrl;
@@ -1718,7 +1630,7 @@
       renderQrNow();
 
       const result = await probeLogoForCanvas(requestedUrl, fallbackUrl);
-      if (seq !== logoResolveSeq) return; // มีการเปลี่ยนโลโก้ใหม่ระหว่างรอ
+      if (seq !== logoResolveSeq) return;
       state.logoRenderMode = result.mode;
       state.resolvedLogoUrl = result.src;
       state.overlayLogoUrl = result.overlayUrl;
@@ -1951,7 +1863,6 @@
 
       lockNotice.classList.toggle('hidden', !isLockedOut);
       lockNotice.classList.toggle('flex', isLockedOut);
-
       linksLockedCard.classList.toggle('hidden', !isLockedOut);
       linksLockedCard.classList.toggle('flex', isLockedOut);
       linksDashboardContent.classList.toggle('hidden', isLockedOut);
@@ -1969,6 +1880,9 @@
         if (/accounts\.google\.com|ServiceLogin/i.test(text)) {
           throw new Error('สิทธิ์ Web App ใน Apps Script ยังไม่ได้ตั้งเป็น Anyone (ทุกคน)');
         }
+        if (/ไม่สามารถเปิดไฟล์ได้ในเวลานี้|Sorry, unable to open the file/i.test(text)) {
+          throw new Error('Google Drive ปฏิเสธการเปิด Web App (กรุณาเช็กสิทธิ์ Deploy เป็น Anyone และ URL /exec)');
+        }
         if (/กำลังนำคุณไปยังหน้าปลายทาง|window\.location\.replace/i.test(text)) {
           throw new Error('ยังไม่ได้สร้าง New version หลังอัปเดต Code.gs');
         }
@@ -1983,6 +1897,7 @@
       }
       const res = await fetch(APP_CONFIG.gasUrl, {
         method: 'POST',
+        credentials: 'omit', // ไม่ส่งคุกกี้บัญชี Google เพื่อแก้บั๊ก Multiple Accounts ถาวร
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(body),
         redirect: 'follow',
@@ -2067,11 +1982,87 @@
       }
     }
 
+    /**
+     * ค้นหาปลายทางลิงก์ย่อผ่าน JSON API (credentials: 'omit') แล้วเด้งตรงจาก GitHub Pages
+     * แก้ปัญหา Google Drive "ไม่สามารถเปิดไฟล์ได้ในเวลานี้" เมื่อล็อกอินหลายบัญชี Google
+     */
+    async function resolveAndRedirect(shortCode) {
+      const spinner = document.getElementById('redirectSpinner');
+      const titleEl = document.getElementById('redirectTitle');
+      const badgeEl = document.getElementById('redirectCodeBadge');
+      const descEl = document.getElementById('redirectDesc');
+      const retryBtn = document.getElementById('redirectRetryBtn');
+      const manualLink = document.getElementById('redirectManualLink');
+
+      badgeEl.textContent = `?c=${shortCode}`;
+      retryBtn.onclick = () => window.location.reload();
+
+      const showError = (msg) => {
+        spinner.classList.remove('animate-spin');
+        spinner.classList.add('hidden');
+        titleEl.textContent = 'ไม่สามารถนำทางอัตโนมัติได้ในขณะนี้';
+        descEl.textContent = msg;
+        retryBtn.classList.remove('hidden');
+        manualLink.href = APP_CONFIG.fallbackUrl;
+        manualLink.textContent = 'ไปยังหน้าหลัก CRA';
+        manualLink.classList.remove('hidden');
+      };
+
+      try {
+        const res = await fetch(APP_CONFIG.gasUrl, {
+          method: 'POST',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'resolve',
+            code: shortCode,
+            ua: navigator.userAgent || 'Unknown',
+            ref: document.referrer || 'Direct',
+          }),
+          redirect: 'follow',
+        });
+
+        const data = await parseGasResponse(res);
+
+        if (data && data.success === false) {
+          if (data.authRequired || /ไม่รู้จักคำสั่ง action:\s*resolve/i.test(String(data.message || ''))) {
+            showError('ระบบหลังบ้านยังเป็นเวอร์ชันเก่า กรุณาอัปเดต Code.gs และกด Deploy > Manage deployments > New version');
+            return;
+          }
+          showError(String(data.message || 'ไม่สามารถตรวจสอบลิงก์ย่อได้'));
+          return;
+        }
+
+        const targetUrl = data && /^https?:\/\/.+/i.test(String(data.targetUrl || '').trim())
+          ? String(data.targetUrl).trim()
+          : APP_CONFIG.fallbackUrl;
+
+        manualLink.href = targetUrl;
+        manualLink.textContent = 'คลิกที่นี่หากไม่เปลี่ยนหน้าอัตโนมัติ';
+        manualLink.classList.remove('hidden');
+
+        if (data && data.found === false) {
+          titleEl.textContent = 'ไม่พบรหัสย่อนี้ในระบบ';
+          descEl.textContent = 'กำลังนำคุณไปยังหน้าหลักแทนในอีกสักครู่...';
+          setTimeout(() => window.location.replace(targetUrl), 1200);
+          return;
+        }
+
+        window.location.replace(targetUrl);
+      } catch (err) {
+        showError(String(err && err.message ? err.message : 'การเชื่อมต่อล้มเหลว กรุณาลองใหม่อีกครั้ง'));
+      }
+    }
+
     function openAdminLoginModal() {
-      document.getElementById('adminPasswordInput').value = '';
+      const pwInput = document.getElementById('adminPasswordInput');
+      pwInput.value = '';
+      pwInput.type = 'password';
+      document.getElementById('eyeIconShow').classList.remove('hidden');
+      document.getElementById('eyeIconHide').classList.add('hidden');
       document.getElementById('loginErrorMsg').classList.add('hidden');
       openModal('adminLoginModal');
-      setTimeout(() => document.getElementById('adminPasswordInput').focus(), 80);
+      setTimeout(() => pwInput.focus(), 80);
     }
 
     // =========================================================================
@@ -2177,13 +2168,9 @@
         return matchStatus && matchQuery;
       });
 
-      if (sortBy === 'clicks') {
-        filtered.sort((a, b) => (b.clicks || 0) - (a.clicks || 0));
-      } else if (sortBy === 'code') {
-        filtered.sort((a, b) => a.code.localeCompare(b.code));
-      } else {
-        filtered = [...filtered].reverse();
-      }
+      if (sortBy === 'clicks') filtered.sort((a, b) => (b.clicks || 0) - (a.clicks || 0));
+      else if (sortBy === 'code') filtered.sort((a, b) => a.code.localeCompare(b.code));
+      else filtered = [...filtered].reverse();
 
       const maxClicks = Math.max(1, ...filtered.map((l) => Number(l.clicks) || 0));
       const tbody = document.getElementById('linksTableBody');
@@ -2426,6 +2413,7 @@
           try {
             await fetch(APP_CONFIG.gasUrl, {
               method: 'POST',
+              credentials: 'omit',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify({ action: 'logout', sessionToken: oldToken }),
               redirect: 'follow',
@@ -2444,7 +2432,10 @@
 
       document.getElementById('togglePasswordVisBtn').addEventListener('click', () => {
         const input = document.getElementById('adminPasswordInput');
-        input.type = input.type === 'password' ? 'text' : 'password';
+        const showing = input.type === 'text';
+        input.type = showing ? 'password' : 'text';
+        document.getElementById('eyeIconShow').classList.toggle('hidden', !showing);
+        document.getElementById('eyeIconHide').classList.toggle('hidden', showing);
       });
 
       document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
@@ -2504,7 +2495,7 @@
       document.getElementById('generateSlugBtn').addEventListener('click', () => {
         const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
         let slug = '';
-        for (let i = 0; i < 6; i++) slug += chars[Math.floor(Math.random() * chars.length)];
+        for (let i = 0; i < 4; i++) slug += chars[Math.floor(Math.random() * chars.length)];
         document.getElementById('shortCodeInput').value = slug;
         updateLiveSlugPreview();
       });
@@ -2643,10 +2634,7 @@
         const p = COLOR_PRESETS[Number(btn.dataset.colorPreset)];
         if (!p) return;
         state.qrOptions.color1 = normalizeHex(p.c1, '#0f172a');
-        // เมื่อเลือกสีเดียว ให้เก็บสีปลายไล่เฉดที่พร้อมใช้ไว้เผื่อผู้ใช้กดเปิด Gradient ต่อ
-        if (p.grad) {
-          state.qrOptions.color2 = normalizeHex(p.c2, '#4f46e5');
-        }
+        if (p.grad) state.qrOptions.color2 = normalizeHex(p.c2, '#4f46e5');
         state.qrOptions.bgColor = normalizeHex(p.bg, '#ffffff');
         state.qrOptions.useGradient = Boolean(p.grad);
         state.activeColorPresetId = p.id;
@@ -2658,7 +2646,6 @@
       document.getElementById('useGradientToggle').addEventListener('change', (e) => {
         const enabled = e.target.checked;
         state.qrOptions.useGradient = enabled;
-        // หากเปิดไล่เฉดแล้วสีเริ่มต้นกับสีปลายซ้ำกัน ให้สลับสีปลายเป็นคู่สีที่ตัดกันทันที
         if (enabled && normalizeHex(state.qrOptions.color1) === normalizeHex(state.qrOptions.color2)) {
           state.qrOptions.color2 = normalizeHex(state.qrOptions.color1) === '#4f46e5' ? '#0f172a' : '#4f46e5';
         }
@@ -2996,18 +2983,13 @@
         }
       });
 
-      // คืนหน่วยความจำรูปชั่วคราวทันทีเมื่อปิดหรือรีเฟรชแท็บ
       window.addEventListener('beforeunload', revokeTempLogo);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
       if (REDIRECT_SHORT_CODE && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(REDIRECT_SHORT_CODE)) {
-        document.getElementById('appShell').classList.add('hidden');
-        const overlay = document.getElementById('redirectOverlay');
-        overlay.classList.remove('hidden');
-        overlay.classList.add('flex');
-        document.getElementById('redirectCodeBadge').textContent = `?c=${REDIRECT_SHORT_CODE}`;
-        document.getElementById('redirectManualLink').href = window.__REDIRECT_TARGET__ || APP_CONFIG.fallbackUrl;
+        initTheme();
+        resolveAndRedirect(REDIRECT_SHORT_CODE);
         return;
       }
 
